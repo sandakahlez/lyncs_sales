@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Lyncs Car Wash — Beverage POS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome for crisp icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Identity Services for Google Drive Export -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white overflow-x-hidden">
+
+  <!-- Main App Wrapper -->
+  <div id="app" class="min-h-screen flex flex-col max-w-[1600px] mx-auto">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white px-4 sm:px-6 py-3 shadow-md sticky top-0 z-30">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+            <i class="fa-solid fa-car-wash text-white text-xl"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">Lyncs Car Wash</h1>
+              <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30 rounded-full">Beverage POS</span>
+            </div>
+            <p id="live-clock" class="text-xs text-slate-400 mt-1 font-medium">Loading date & time...</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center bg-slate-800/90 p-1.5 rounded-2xl border border-slate-700/80 w-full sm:w-auto justify-between sm:justify-start gap-1">
+          <button onclick="switchTab('register')" id="tab-btn-register" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all bg-blue-600 text-white shadow-sm">
+            <i class="fa-solid fa-cash-register"></i>
+            <span>POS Register</span>
+          </button>
+          <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Sales History &amp; Daily Summary</span>
+          </button>
+          <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Inventory &amp; Prices</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Toast / Non-intrusive Notification Banner -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: POS REGISTER (SPLIT-SCREEN IPAD LAYOUT)                        -->
+    <!-- ===================================================================== -->
+    <main id="view-register" class="flex-1 flex flex-col lg:flex-row gap-4 p-4 sm:p-5">
+
+      <!-- LEFT COLUMN: BEVERAGE PRODUCT GRID -->
+      <section class="flex-1 flex flex-col min-w-0">
+        <!-- Category Filter & Quick Search Bar -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto">
+            <button onclick="setCategoryFilter('ALL')" data-cat="ALL" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition">
+              All Drinks (11)
+            </button>
+            <button onclick="setCategoryFilter('Soda')" data-cat="Soda" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+              Sodas
+            </button>
+            <button onclick="setCategoryFilter('Water')" data-cat="Water" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+              Water
+            </button>
+            <button onclick="setCategoryFilter('Energy')" data-cat="Energy" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+              Energy &amp; Sport
+            </button>
+            <button onclick="setCategoryFilter('Juice')" data-cat="Juice" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+              Fruit Juice
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 ml-auto">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>Tap tile to add</span>
+          </div>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 auto-rows-fr">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: LIVE ORDER CART & CHECKOUT PANEL -->
+      <aside class="w-full lg:w-[410px] xl:w-[440px] shrink-0 bg-white rounded-3xl shadow-lg border border-slate-200/90 flex flex-col lg:sticky lg:top-[84px] lg:h-[calc(100vh-104px)] overflow-hidden">
+        <!-- Cart Header -->
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+              <i class="fa-solid fa-receipt"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 leading-tight">Current Order</h2>
+              <p id="cart-item-count-label" class="text-xs font-semibold text-slate-500">0 items in cart</p>
+            </div>
+          </div>
+
+          <button onclick="requestClearCart()" id="btn-clear-cart" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 active:scale-95 transition disabled:opacity-40 disabled:pointer-events-none" disabled>
+            <i class="fa-solid fa-trash-can mr-1"></i> Clear
+          </button>
+        </div>
+
+        <!-- Clear Cart Inline Confirmation Banner (replaces confirm()) -->
+        <div id="clear-cart-confirm" class="hidden px-4 py-3 bg-rose-600 text-white flex items-center justify-between gap-2 text-xs font-bold">
+          <span>Clear all items from this order?</span>
+          <div class="flex items-center gap-2">
+            <button onclick="confirmClearCart()" class="px-3 py-1.5 rounded-lg bg-white text-rose-700 hover:bg-rose-50 transition">Yes, Clear</button>
+            <button onclick="cancelClearCart()" class="px-3 py-1.5 rounded-lg bg-rose-800 text-white hover:bg-rose-700 transition">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Cart Items Scrollable List -->
+        <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[220px]">
+          <!-- Empty state or cart rows rendered here -->
+        </div>
+
+        <!-- Cart Totals & Payment Buttons -->
+        <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-sm font-medium text-slate-500">
+              <span>Subtotal (VAT Incl.)</span>
+              <span id="cart-subtotal">R0.00</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-lg font-extrabold text-slate-900">Total Due</span>
+              <span id="cart-total" class="text-3xl font-black text-slate-900 tracking-tight">R0.00</span>
+            </div>
+          </div>
+
+          <!-- Primary Payment Method Triggers -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button onclick="openCheckoutModal('Cash')" id="btn-pay-cash" disabled class="flex flex-col items-center justify-center gap-1 py-4 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold shadow-md shadow-emerald-600/20 transition disabled:opacity-40 disabled:pointer-events-none">
+              <div class="flex items-center gap-2 text-base">
+                <i class="fa-solid fa-money-bill-wave text-lg"></i>
+                <span>Cash</span>
+              </div>
+              <span class="text-[11px] font-semibold text-emerald-100">ZAR Notes &amp; Change</span>
+            </button>
+
+            <button onclick="openCheckoutModal('Card')" id="btn-pay-card" disabled class="flex flex-col items-center justify-center gap-1 py-4 px-3 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-extrabold shadow-md shadow-blue-600/20 transition disabled:opacity-40 disabled:pointer-events-none">
+              <div class="flex items-center gap-2 text-base">
+                <i class="fa-solid fa-credit-card text-lg"></i>
+                <span>Card</span>
+              </div>
+              <span class="text-[11px] font-semibold text-blue-100">Capitec Speedpoint</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SALES HISTORY & DAILY SUMMARY                                  -->
+    <!-- ===================================================================== -->
+    <main id="view-history" class="hidden flex-1 p-4 sm:p-6 space-y-6">
+      <!-- Header & CSV Export -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-900">Sales History &amp; Daily Summary</h2>
+          <p class="text-sm text-slate-500 font-medium mt-0.5">Live breakdown of today's beverage revenue, tender types, and unit volume.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="history-date-filter" onchange="renderHistoryView()" class="px-4 py-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="TODAY">Today's Sales</option>
+            <option value="ALL">All Recorded Sales</option>
+          </select>
+          <button onclick="openGDriveConfigModal()" title="Google Drive Export Settings" class="px-3.5 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 text-sm font-bold flex items-center gap-1.5 shadow-xs transition">
+            <i class="fa-brands fa-google-drive text-blue-600 text-base"></i>
+            <span class="hidden sm:inline">Drive Setup</span>
+          </button>
+          <button id="btn-export-csv" onclick="exportSalesCSV()" class="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-sm font-bold flex items-center gap-2 shadow-sm transition">
+            <i class="fa-brands fa-google-drive text-emerald-400 text-base"></i>
+            <span>Export CSV to Drive</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Revenue</span>
+            <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-coins"></i></span>
+          </div>
+          <p id="kpi-total-revenue" class="text-3xl font-black text-slate-900 mt-3">R0.00</p>
+          <p id="kpi-tx-count" class="text-xs font-semibold text-slate-500 mt-1">0 completed sales</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Cash Sales</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-money-bill-wave"></i></span>
+          </div>
+          <p id="kpi-cash-total" class="text-3xl font-black text-emerald-700 mt-3">R0.00</p>
+          <p id="kpi-cash-count" class="text-xs font-semibold text-slate-500 mt-1">0 cash transactions</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Capitec Speedpoint</span>
+            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-credit-card"></i></span>
+          </div>
+          <p id="kpi-card-total" class="text-3xl font-black text-blue-700 mt-3">R0.00</p>
+          <p id="kpi-card-count" class="text-xs font-semibold text-slate-500 mt-1">0 card transactions</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Beverages Sold</span>
+            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-bottle-water"></i></span>
+          </div>
+          <p id="kpi-units-sold" class="text-3xl font-black text-slate-900 mt-3">0</p>
+          <p id="kpi-top-drink" class="text-xs font-semibold text-slate-500 mt-1 truncate">Top: —</p>
+        </div>
+      </div>
+
+      <!-- Two-Column Breakdown: Item-by-Item Units Sold & Recent Transactions -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Item-by-Item Performance (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-base font-extrabold text-slate-900">Item-by-Item Breakdown</h3>
+            <p class="text-xs text-slate-500 font-medium">Units sold &amp; revenue per beverage</p>
+          </div>
+          <div id="item-breakdown-list" class="divide-y divide-slate-100 overflow-y-auto max-h-[500px]">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Recent Transactions Log (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Completed Transactions</h3>
+              <p class="text-xs text-slate-500 font-medium">Tap any sale to view receipt</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4">Receipt #</th>
+                  <th class="py-3 px-4">Time</th>
+                  <th class="py-3 px-4">Items</th>
+                  <th class="py-3 px-4">Method</th>
+                  <th class="py-3 px-4 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: INVENTORY & PRICES                                             -->
+    <!-- ===================================================================== -->
+    <main id="view-inventory" class="hidden flex-1 p-4 sm:p-6 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-900">Inventory &amp; Price Management</h2>
+          <p class="text-sm text-slate-500 font-medium mt-0.5">Adjust unit prices (ZAR) or update cooler stock levels. Changes save automatically.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button onclick="requestResetCatalog()" class="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition">
+            <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Default Prices
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Reset Confirmation -->
+      <div id="reset-catalog-confirm" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-amber-900 font-bold text-sm">
+          <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg"></i>
+          <span>Restore all 11 beverages to their original Lyncs Car Wash price list values?</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="confirmResetCatalog()" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700">Yes, Restore Prices</button>
+          <button onclick="cancelResetCatalog()" class="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-bold">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Inventory & Price Table -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <th class="py-4 px-5">#</th>
+                <th class="py-4 px-5">Beverage Item</th>
+                <th class="py-4 px-5">Category</th>
+                <th class="py-4 px-5">Unit Price (ZAR)</th>
+                <th class="py-4 px-5">Cooler Stock</th>
+                <th class="py-4 px-5 text-right">Quick Restock</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- CHECKOUT MODAL (CASH & CAPITEC SPEEDPOINT)                              -->
+  <!-- ======================================================================= -->
+  <div id="checkout-modal" class="hidden fixed inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i id="checkout-modal-icon" class="fa-solid fa-money-bill-wave text-emerald-400 text-xl"></i>
+          <h3 id="checkout-modal-title" class="text-lg font-extrabold">Cash Checkout</h3>
+        </div>
+        <button onclick="closeCheckoutModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-5">
+        <!-- Total Due Display -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Amount Due</span>
+            <p id="modal-order-summary" class="text-xs font-semibold text-slate-500 mt-0.5">0 items</p>
+          </div>
+          <span id="modal-total-due" class="text-3xl font-black text-slate-900">R0.00</span>
+        </div>
+
+        <!-- Tender Switcher -->
+        <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl">
+          <button type="button" onclick="switchCheckoutMethod('Cash')" id="modal-tab-cash" class="py-2.5 rounded-xl text-sm font-extrabold transition bg-white text-emerald-700 shadow-sm">
+            <i class="fa-solid fa-money-bill-wave mr-1.5"></i> Cash (ZAR)
+          </button>
+          <button type="button" onclick="switchCheckoutMethod('Card')" id="modal-tab-card" class="py-2.5 rounded-xl text-sm font-extrabold transition text-slate-600 hover:text-slate-900">
+            <i class="fa-solid fa-credit-card mr-1.5"></i> Capitec Speedpoint
+          </button>
+        </div>
+
+        <!-- CASH PAYMENT SECTION -->
+        <div id="cash-payment-panel" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Quick South African Rand Denominations</label>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              <button type="button" onclick="setExactCash()" class="py-3 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+                Exact Cash
+              </button>
+              <button type="button" onclick="setCashTendered(20)" class="py-3 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold text-sm active:scale-95 transition">
+                R20
+              </button>
+              <button type="button" onclick="setCashTendered(50)" class="py-3 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold text-sm active:scale-95 transition">
+                R50
+              </button>
+              <button type="button" onclick="setCashTendered(100)" class="py-3 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold text-sm active:scale-95 transition">
+                R100
+              </button>
+              <button type="button" onclick="setCashTendered(200)" class="py-3 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold text-sm active:scale-95 transition">
+                R200
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="cash-tendered-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Cash Tendered (R)</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-slate-400">R</span>
+              <input type="number" id="cash-tendered-input" step="0.50" min="0" oninput="updateChangeCalculation()" placeholder="0.00" class="w-full pl-10 pr-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-2xl font-black text-slate-900">
+            </div>
+          </div>
+
+          <!-- Change Due Display -->
+          <div id="change-display-box" class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+            <span class="text-sm font-extrabold text-emerald-900">Change Due to Customer</span>
+            <span id="modal-change-due" class="text-2xl font-black text-emerald-700">R0.00</span>
+          </div>
+        </div>
+
+        <!-- CARD (CAPITEC SPEEDPOINT) SECTION -->
+        <div id="card-payment-panel" class="hidden space-y-4">
+          <div class="p-5 rounded-2xl bg-blue-50 border border-blue-200 text-center space-y-2">
+            <div class="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-md shadow-blue-600/25">
+              <i class="fa-solid fa-wifi rotate-90 text-2xl"></i>
+            </div>
+            <h4 class="text-base font-extrabold text-blue-950">Tap or Insert Card on Capitec Speedpoint</h4>
+            <p class="text-xs text-blue-800 font-medium max-w-xs mx-auto">Enter the total amount on the Speedpoint terminal and confirm once approved.</p>
+          </div>
+        </div>
+
+        <!-- Complete Sale Action -->
+        <button id="btn-complete-sale" onclick="completeSale()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-base font-black shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none">
+          <i class="fa-solid fa-circle-check text-lg"></i>
+          <span id="btn-complete-sale-text">Complete Cash Sale</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- RECEIPT MODAL                                                           -->
+  <!-- ======================================================================= -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Top Success Banner -->
+      <div class="bg-emerald-600 text-white px-6 py-5 text-center">
+        <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-2">
+          <i class="fa-solid fa-check text-2xl"></i>
+        </div>
+        <h3 class="text-xl font-black tracking-tight">Sale Recorded!</h3>
+        <p id="receipt-subtitle" class="text-xs font-semibold text-emerald-100 mt-0.5">Paid via Cash</p>
+      </div>
+
+      <!-- Receipt Paper Body -->
+      <div id="receipt-printable-area" class="p-6 overflow-y-auto space-y-4 font-mono text-xs text-slate-800 bg-slate-50/60">
+        <div class="text-center border-b border-dashed border-slate-300 pb-3">
+          <p class="font-sans text-base font-black text-slate-900 uppercase tracking-wide">Lyncs Car Wash</p>
+          <p class="text-[11px] text-slate-500">Refreshments &amp; Beverage Kiosk</p>
+          <p id="receipt-meta" class="text-[11px] text-slate-500 mt-1">Receipt #0001 • Date</p>
+        </div>
+
+        <!-- Line Items -->
+        <div id="receipt-items-list" class="space-y-2 border-b border-dashed border-slate-300 pb-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Totals -->
+        <div class="space-y-1.5 text-xs">
+          <div class="flex justify-between font-sans text-sm font-black text-slate-900">
+            <span>TOTAL PAID</span>
+            <span id="receipt-total">R0.00</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Payment Method</span>
+            <span id="receipt-method" class="font-bold">Cash</span>
+          </div>
+          <div id="receipt-cash-details" class="space-y-1 pt-1 border-t border-slate-200/80">
+            <div class="flex justify-between text-slate-600">
+              <span>Cash Tendered</span>
+              <span id="receipt-tendered">R0.00</span>
+            </div>
+            <div class="flex justify-between font-bold text-emerald-700">
+              <span>Change Given</span>
+              <span id="receipt-change">R0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center pt-2 text-[11px] text-slate-400 font-sans">
+          Thank you for visiting Lyncs Car Wash!
+        </div>
+      </div>
+
+      <!-- Receipt Footer Actions -->
+      <div class="p-4 bg-white border-t border-slate-200 grid grid-cols-3 gap-2.5">
+        <button onclick="copyReceiptText()" class="col-span-1 py-3.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+          <i class="fa-regular fa-copy"></i>
+          <span>Copy</span>
+        </button>
+        <button onclick="startNewOrder()" class="col-span-2 py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-black shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-plus"></i>
+          <span>Start New Order</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- GOOGLE DRIVE EXPORT CONFIGURATION MODAL                                 -->
+  <!-- ======================================================================= -->
+  <div id="gdrive-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-brands fa-google-drive text-sky-400 text-xl"></i>
+          <h3 class="text-lg font-extrabold">Google Drive Export Setup</h3>
+        </div>
+        <button onclick="closeGDriveConfigModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
+          <p class="font-extrabold">Destination Folder Path:</p>
+          <p class="font-mono font-bold text-blue-700">My Drive / Lyncs / POS Sales Exports</p>
+          <p class="text-blue-800/80 pt-1">Folders are created automatically if they do not exist yet. Enter your Google Cloud OAuth 2.0 Web Client ID to upload directly to Drive.</p>
+        </div>
+
+        <div>
+          <label for="gdrive-client-id-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Google OAuth 2.0 Client ID</label>
+          <input type="text" id="gdrive-client-id-input" placeholder="1234567890-abc...apps.googleusercontent.com" class="w-full px-3.5 py-3 rounded-2xl border border-slate-300 focus:border-blue-600 focus:outline-none text-xs font-mono text-slate-900">
+        </div>
+
+        <div id="gdrive-auth-status" class="text-xs font-semibold text-slate-500 flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+          <span>Connection Status:</span>
+          <span id="gdrive-status-badge" class="font-extrabold text-slate-700">Not connected</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button type="button" onclick="saveGDriveClientId(true)" class="flex-1 py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-black shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
+            <i class="fa-brands fa-google-drive"></i>
+            <span>Save &amp; Connect Drive</span>
+          </button>
+          <button type="button" onclick="downloadCSVLocallyFallback()" class="py-3.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
+            Local Download
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                            -->
+  <!-- ======================================================================= -->
+  <script>
+    /**
+     * Default Beverage Catalog from the Lyncs Car Wash Price List
+     * Exact 11 items and exact ZAR prices.
+     */
+    const DEFAULT_CATALOG = [
+      {
+        id: 'coke-300-pet',
+        name: 'Coke 300ml plastic bottle',
+        shortName: 'Coke 300ml',
+        pack: '300ml Plastic Bottle',
+        price: 12.00,
+        category: 'Soda',
+        stock: 48,
+        accent: 'bg-red-600',
+        softBg: 'bg-red-50',
+        border: 'border-red-200',
+        badgeText: 'text-red-700',
+        icon: 'fa-bottle-droplet'
+      },
+      {
+        id: 'fanta-orange-300-pet',
+        name: 'Fanta Orange 300ml plastic bottle',
+        shortName: 'Fanta Orange 300ml',
+        pack: '300ml Plastic Bottle',
+        price: 12.00,
+        category: 'Soda',
+        stock: 36,
+        accent: 'bg-orange-500',
+        softBg: 'bg-orange-50',
+        border: 'border-orange-200',
+        badgeText: 'text-orange-700',
+        icon: 'fa-bottle-droplet'
+      },
+      {
+        id: 'sprite-300-pet',
+        name: 'Sprite 300ml plastic bottle',
+        shortName: 'Sprite 300ml',
+        pack: '300ml Plastic Bottle',
+        price: 12.00,
+        category: 'Soda',
+        stock: 36,
+        accent: 'bg-emerald-500',
+        softBg: 'bg-emerald-50',
+        border: 'border-emerald-200',
+        badgeText: 'text-emerald-700',
+        icon: 'fa-bottle-droplet'
+      },
+      {
+        id: 'bonaqua-500-still',
+        name: 'Bonaqua 500ml still water',
+        shortName: 'Bonaqua Still 500ml',
+        pack: '500ml Still Water',
+        price: 12.50,
+        category: 'Water',
+        stock: 60,
+        accent: 'bg-sky-500',
+        softBg: 'bg-sky-50',
+        border: 'border-sky-200',
+        badgeText: 'text-sky-700',
+        icon: 'fa-droplet'
+      },
+      {
+        id: 'monster-500-orig',
+        name: 'Monster 500ml (original)',
+        shortName: 'Monster Original 500ml',
+        pack: '500ml Energy Can',
+        price: 25.00,
+        category: 'Energy',
+        stock: 24,
+        accent: 'bg-lime-600',
+        softBg: 'bg-lime-50',
+        border: 'border-lime-300',
+        badgeText: 'text-lime-800',
+        icon: 'fa-bolt'
+      },
+      {
+        id: 'powerade-500',
+        name: 'Powerade 500ml',
+        shortName: 'Powerade 500ml',
+        pack: '500ml Sports Drink',
+        price: 18.00,
+        category: 'Energy',
+        stock: 30,
+        accent: 'bg-blue-600',
+        softBg: 'bg-blue-50',
+        border: 'border-blue-200',
+        badgeText: 'text-blue-700',
+        icon: 'fa-bolt'
+      },
+      {
+        id: 'coke-zero-300-can',
+        name: 'Coke zero can 300ml',
+        shortName: 'Coke Zero 300ml Can',
+        pack: '300ml Can',
+        price: 16.00,
+        category: 'Soda',
+        stock: 36,
+        accent: 'bg-zinc-800',
+        softBg: 'bg-zinc-100',
+        border: 'border-zinc-300',
+        badgeText: 'text-zinc-800',
+        icon: 'fa-prescription-bottle'
+      },
+      {
+        id: 'cappy-breakfast-punch',
+        name: 'Cappy 100% fruit juice - Breakfast punch',
+        shortName: 'Cappy Breakfast Punch',
+        pack: '100% Fruit Juice',
+        price: 18.00,
+        category: 'Juice',
+        stock: 24,
+        accent: 'bg-rose-500',
+        softBg: 'bg-rose-50',
+        border: 'border-rose-200',
+        badgeText: 'text-rose-700',
+        icon: 'fa-apple-whole'
+      },
+      {
+        id: 'cappy-orange',
+        name: 'Cappy 100% fruit juice - Orange',
+        shortName: 'Cappy Orange Juice',
+        pack: '100% Fruit Juice',
+        price: 18.00,
+        category: 'Juice',
+        stock: 24,
+        accent: 'bg-amber-500',
+        softBg: 'bg-amber-50',
+        border: 'border-amber-200',
+        badgeText: 'text-amber-700',
+        icon: 'fa-apple-whole'
+      },
+      {
+        id: 'stoney-300-can',
+        name: 'Stoney 300ml Can',
+        shortName: 'Stoney 300ml Can',
+        pack: '300ml Ginger Beer Can',
+        price: 16.00,
+        category: 'Soda',
+        stock: 36,
+        accent: 'bg-yellow-600',
+        softBg: 'bg-yellow-50',
+        border: 'border-yellow-200',
+        badgeText: 'text-yellow-800',
+        icon: 'fa-prescription-bottle'
+      },
+      {
+        id: 'valpre-500-sparkling',
+        name: 'Valpré Sparkling Water 500ml',
+        shortName: 'Valpré Sparkling 500ml',
+        pack: '500ml Sparkling Water',
+        price: 15.00,
+        category: 'Water',
+        stock: 36,
+        accent: 'bg-cyan-600',
+        softBg: 'bg-cyan-50',
+        border: 'border-cyan-200',
+        badgeText: 'text-cyan-700',
+        icon: 'fa-droplet'
+      }
+    ];
+
+    // LocalStorage Keys
+    const STORAGE_KEYS = {
+      CATALOG: 'lyncs_pos_catalog_v1',
+      SALES: 'lyncs_pos_sales_v1',
+      RECEIPT_SEQ: 'lyncs_pos_receipt_seq_v1',
+      GDRIVE_CLIENT_ID: 'lyncs_pos_gdrive_client_id_v1'
+    };
+
+    // Application State
+    let catalog = [];
+    let cart = []; // [{ id, qty }]
+    let salesHistory = [];
+    let receiptSequence = 1001;
+    let activeCategory = 'ALL';
+    let currentCheckoutMethod = 'Cash';
+    let lastCompletedSale = null;
+
+    /**
+     * Format a number as South African Rand (ZAR), e.g. R12.50
+     */
+    function formatZAR(amount) {
+      const num = Number(amount) || 0;
+      return 'R' + num.toFixed(2);
+    }
+
+    /**
+     * Load persisted state from localStorage safely
+     */
+    function loadState() {
+      try {
+        const savedCatalog = localStorage.getItem(STORAGE_KEYS.CATALOG);
+        if (savedCatalog) {
+          const parsed = JSON.parse(savedCatalog);
+          if (Array.isArray(parsed) && parsed.length === DEFAULT_CATALOG.length) {
+            catalog = parsed;
+          } else {
+            catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+          }
+        } else {
+          catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        }
+
+        const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
+        if (savedSales) {
+          salesHistory = JSON.parse(savedSales) || [];
+        }
+
+        const savedSeq = localStorage.getItem(STORAGE_KEYS.RECEIPT_SEQ);
+        if (savedSeq) {
+          receiptSequence = parseInt(savedSeq, 10) || 1001;
+        }
+      } catch (err) {
+        console.error('Error loading localStorage state:', err);
+        catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        salesHistory = [];
+      }
+    }
+
+    /**
+     * Persist catalog, sales, and receipt sequence to localStorage
+     */
+    function saveCatalog() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(catalog));
+      } catch (e) {
+        console.error('Failed saving catalog:', e);
+      }
+    }
+
+    function saveSales() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(salesHistory));
+        localStorage.setItem(STORAGE_KEYS.RECEIPT_SEQ, String(receiptSequence));
+      } catch (e) {
+        console.error('Failed saving sales:', e);
+      }
+    }
+
+    /**
+     * Show non-intrusive toast feedback
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-emerald-700' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-900';
+      toast.className = `${bgClass} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-200 opacity-0 translate-y-2`;
+      toast.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 220);
+      }, 2200);
+    }
+
+    /**
+     * Update live clock in header
+     */
+    function updateClock() {
+      const now = new Date();
+      const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+      document.getElementById('live-clock').textContent = now.toLocaleDateString('en-ZA', options);
+    }
+
+    /**
+     * Navigation Tab Switcher
+     */
+    function switchTab(tabName) {
+      const tabs = ['register', 'history', 'inventory'];
+      tabs.forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+        }
+      });
+
+      if (tabName === 'history') renderHistoryView();
+      if (tabName === 'inventory') renderInventoryView();
+      if (tabName === 'register') renderProductGrid();
+    }
+
+    /**
+     * Category Filter for Product Grid
+     */
+    function setCategoryFilter(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        if (pill.dataset.cat === cat) {
+          pill.className = 'cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition';
+        } else {
+          pill.className = 'cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition';
+        }
+      });
+      renderProductGrid();
+    }
+
+    /**
+     * Render Touch-Friendly Beverage Tiles
+     */
+    function renderProductGrid() {
+      const grid = document.getElementById('product-grid');
+      const filtered = activeCategory === 'ALL'
+        ? catalog
+        : catalog.filter(item => item.category === activeCategory);
+
+      grid.innerHTML = filtered.map(item => {
+        const cartEntry = cart.find(c => c.id === item.id);
+        const inCartQty = cartEntry ? cartEntry.qty : 0;
+        const isOutOfStock = item.stock <= 0;
+
+        return `
+          <button
+            type="button"
+            onclick="addToCart('${item.id}', this)"
+            class="group relative flex flex-col justify-between text-left bg-white rounded-3xl p-4 border-2 ${inCartQty > 0 ? 'border-blue-600 ring-2 ring-blue-600/15' : item.border} shadow-sm hover:shadow-md active:scale-[0.96] transition-all duration-150 select-none overflow-hidden min-h-[156px]"
+          >
+            <!-- Top Color Strip -->
+            <div class="absolute top-0 inset-x-0 h-2 ${item.accent}"></div>
+
+            <!-- Top Row: Icon Badge & In-Cart Pill -->
+            <div class="flex items-start justify-between gap-2 pt-1 w-full">
+              <div class="w-11 h-11 rounded-2xl ${item.softBg} ${item.badgeText} flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid ${item.icon}"></i>
+              </div>
+
+              <div class="flex flex-col items-end gap-1">
+                ${inCartQty > 0
+                  ? `<span class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-xs font-black shadow-sm">${inCartQty} in cart</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">${item.category}</span>`
+                }
+                <span class="text-[11px] font-bold ${isOutOfStock ? 'text-rose-600' : item.stock <= 5 ? 'text-amber-600' : 'text-slate-400'}">
+                  ${isOutOfStock ? '0 left' : `${item.stock} in stock`}
+                </span>
+              </div>
+            </div>
+
+            <!-- Middle: Exact Item Title -->
+            <div class="my-2.5">
+              <h3 class="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-2">
+                ${item.name}
+              </h3>
+            </div>
+
+            <!-- Bottom: Bold ZAR Price & Quick Add Indicator -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 w-full">
+              <span class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">${formatZAR(item.price)}</span>
+              <span class="w-8 h-8 rounded-xl ${item.softBg} ${item.badgeText} group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-plus text-xs"></i>
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Add 1 unit of an item to the cart with tactile feedback
+     */
+    function addToCart(itemId, btnEl) {
+      const product = catalog.find(p => p.id === itemId);
+      if (!product) return;
+
+      const existing = cart.find(c => c.id === itemId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: itemId, qty: 1 });
+      }
+
+      if (product.stock <= 0) {
+        showToast(`Added ${product.shortName} (Stock count is 0)`, 'warn');
+      }
+
+      renderCart();
+      renderProductGrid();
+    }
+
+    /**
+     * Update quantity of an item in cart
+     */
+    function updateCartQty(itemId, delta) {
+      const idx = cart.findIndex(c => c.id === itemId);
+      if (idx === -1) return;
+
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) {
+        cart.splice(idx, 1);
+      }
+
+      cancelClearCart();
+      renderCart();
+      renderProductGrid();
+    }
+
+    /**
+     * Remove line item from cart
+     */
+    function removeFromCart(itemId) {
+      cart = cart.filter(c => c.id !== itemId);
+      cancelClearCart();
+      renderCart();
+      renderProductGrid();
+    }
+
+    /**
+     * Clear Cart confirmation flow (no window.confirm)
+     */
+    function requestClearCart() {
+      if (cart.length === 0) return;
+      document.getElementById('clear-cart-confirm').classList.remove('hidden');
+    }
+
+    function cancelClearCart() {
+      document.getElementById('clear-cart-confirm').classList.add('hidden');
+    }
+
+    function confirmClearCart() {
+      cart = [];
+      cancelClearCart();
+      renderCart();
+      renderProductGrid();
+      showToast('Order cleared');
+    }
+
+    /**
+     * Calculate total ZAR value of current cart
+     */
+    function getCartTotal() {
+      return cart.reduce((sum, entry) => {
+        const product = catalog.find(p => p.id === entry.id);
+        return sum + (product ? product.price * entry.qty : 0);
+      }, 0);
+    }
+
+    function getCartTotalUnits() {
+      return cart.reduce((sum, entry) => sum + entry.qty, 0);
+    }
+
+    /**
+     * Render Live Order Cart Panel
+     */
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const countLabel = document.getElementById('cart-item-count-label');
+      const subtotalEl = document.getElementById('cart-subtotal');
+      const totalEl = document.getElementById('cart-total');
+      const btnClear = document.getElementById('btn-clear-cart');
+      const btnCash = document.getElementById('btn-pay-cash');
+      const btnCard = document.getElementById('btn-pay-card');
+
+      const totalUnits = getCartTotalUnits();
+      const totalAmount = getCartTotal();
+
+      countLabel.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} in cart`;
+      subtotalEl.textContent = formatZAR(totalAmount);
+      totalEl.textContent = formatZAR(totalAmount);
+
+      const isEmpty = cart.length === 0;
+      btnClear.disabled = isEmpty;
+      btnCash.disabled = isEmpty;
+      btnCard.disabled = isEmpty;
+
+      if (isEmpty) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 text-slate-400">
+            <div class="w-16 h-16 rounded-3xl bg-slate-100 flex items-center justify-center mb-3 text-slate-300 text-2xl">
+              <i class="fa-solid fa-basket-shopping"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-600">No beverages selected yet</p>
+            <p class="text-xs text-slate-400 mt-1 max-w-[220px]">Tap any drink tile on the left to start an order.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = cart.map(entry => {
+        const product = catalog.find(p => p.id === entry.id);
+        if (!product) return '';
+        const lineTotal = product.price * entry.qty;
+
+        return `
+          <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-extrabold text-slate-900 leading-tight truncate">${product.name}</p>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="text-xs font-semibold text-slate-500">${formatZAR(product.price)} each</span>
+                <span class="text-xs font-black text-blue-700">${formatZAR(lineTotal)}</span>
+              </div>
+            </div>
+
+            <!-- Touch-Friendly Stepper & Remove -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="updateCartQty('${product.id}', -1)" aria-label="Decrease quantity" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-black flex items-center justify-center shadow-xs transition">
+                <i class="fa-solid fa-minus text-xs"></i>
+              </button>
+              <span class="w-7 text-center text-sm font-black text-slate-900">${entry.qty}</span>
+              <button type="button" onclick="updateCartQty('${product.id}', 1)" aria-label="Increase quantity" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-black flex items-center justify-center shadow-xs transition">
+                <i class="fa-solid fa-plus text-xs"></i>
+              </button>
+              <button type="button" onclick="removeFromCart('${product.id}')" aria-label="Remove item" class="w-10 h-10 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center ml-0.5 transition">
+                <i class="fa-solid fa-xmark text-sm"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Checkout Modal Controls
+     */
+    function openCheckoutModal(method) {
+      if (cart.length === 0) return;
+      const total = getCartTotal();
+      const units = getCartTotalUnits();
+
+      document.getElementById('modal-total-due').textContent = formatZAR(total);
+      document.getElementById('modal-order-summary').textContent = `${units} ${units === 1 ? 'beverage' : 'beverages'}`;
+      document.getElementById('cash-tendered-input').value = '';
+
+      switchCheckoutMethod(method);
+      document.getElementById('checkout-modal').classList.remove('hidden');
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById('checkout-modal').classList.add('hidden');
+    }
+
+    function switchCheckoutMethod(method) {
+      currentCheckoutMethod = method;
+      const tabCash = document.getElementById('modal-tab-cash');
+      const tabCard = document.getElementById('modal-tab-card');
+      const cashPanel = document.getElementById('cash-payment-panel');
+      const cardPanel = document.getElementById('card-payment-panel');
+      const modalTitle = document.getElementById('checkout-modal-title');
+      const modalIcon = document.getElementById('checkout-modal-icon');
+      const completeBtn = document.getElementById('btn-complete-sale');
+      const completeBtnText = document.getElementById('btn-complete-sale-text');
+
+      if (method === 'Cash') {
+        tabCash.className = 'py-2.5 rounded-xl text-sm font-extrabold transition bg-white text-emerald-700 shadow-sm';
+        tabCard.className = 'py-2.5 rounded-xl text-sm font-extrabold transition text-slate-600 hover:text-slate-900';
+        cashPanel.classList.remove('hidden');
+        cardPanel.classList.add('hidden');
+        modalTitle.textContent = 'Cash Checkout (ZAR)';
+        modalIcon.className = 'fa-solid fa-money-bill-wave text-emerald-400 text-xl';
+        completeBtn.className = 'w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-base font-black shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none';
+        completeBtnText.textContent = 'Complete Cash Sale';
+        updateChangeCalculation();
+      } else {
+        tabCard.className = 'py-2.5 rounded-xl text-sm font-extrabold transition bg-white text-blue-700 shadow-sm';
+        tabCash.className = 'py-2.5 rounded-xl text-sm font-extrabold transition text-slate-600 hover:text-slate-900';
+        cardPanel.classList.remove('hidden');
+        cashPanel.classList.add('hidden');
+        modalTitle.textContent = 'Capitec Speedpoint Checkout';
+        modalIcon.className = 'fa-solid fa-credit-card text-sky-400 text-xl';
+        completeBtn.className = 'w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-base font-black shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none';
+        completeBtnText.textContent = 'Confirm Speedpoint Approved';
+        completeBtn.disabled = false;
+      }
+    }
+
+    function setExactCash() {
+      const total = getCartTotal();
+      document.getElementById('cash-tendered-input').value = total.toFixed(2);
+      updateChangeCalculation();
+    }
+
+    function setCashTendered(amount) {
+      document.getElementById('cash-tendered-input').value = Number(amount).toFixed(2);
+      updateChangeCalculation();
+    }
+
+    function updateChangeCalculation() {
+      if (currentCheckoutMethod !== 'Cash') return;
+      const total = getCartTotal();
+      const inputVal = parseFloat(document.getElementById('cash-tendered-input').value);
+      const tendered = isNaN(inputVal) ? 0 : inputVal;
+      const change = tendered - total;
+
+      const changeBox = document.getElementById('change-display-box');
+      const changeEl = document.getElementById('modal-change-due');
+      const completeBtn = document.getElementById('btn-complete-sale');
+
+      if (tendered === 0) {
+        changeBox.className = 'p-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between';
+        changeEl.className = 'text-2xl font-black text-slate-500';
+        changeEl.textContent = 'R0.00';
+        completeBtn.disabled = true;
+      } else if (change < -0.001) {
+        changeBox.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between';
+        changeEl.className = 'text-xl font-black text-rose-600';
+        changeEl.textContent = `Short ${formatZAR(Math.abs(change))}`;
+        completeBtn.disabled = true;
+      } else {
+        changeBox.className = 'p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between';
+        changeEl.className = 'text-2xl font-black text-emerald-700';
+        changeEl.textContent = formatZAR(Math.max(0, change));
+        completeBtn.disabled = false;
+      }
+    }
+
+    /**
+     * Finalize and Persist Sale
+     */
+    function completeSale() {
+      if (cart.length === 0) return;
+
+      const total = getCartTotal();
+      let tendered = total;
+      let change = 0;
+
+      if (currentCheckoutMethod === 'Cash') {
+        const inputVal = parseFloat(document.getElementById('cash-tendered-input').value);
+        if (isNaN(inputVal) || inputVal < total - 0.001) {
+          showToast('Please enter sufficient cash tendered', 'warn');
+          return;
+        }
+        tendered = inputVal;
+        change = Math.max(0, tendered - total);
+      }
+
+      // Build line items snapshot and deduct stock
+      const saleItems = cart.map(entry => {
+        const product = catalog.find(p => p.id === entry.id);
+        if (product) {
+          product.stock = Math.max(0, product.stock - entry.qty);
+        }
+        return {
+          id: entry.id,
+          name: product ? product.name : 'Unknown Beverage',
+          unitPrice: product ? product.price : 0,
+          qty: entry.qty,
+          lineTotal: (product ? product.price : 0) * entry.qty
+        };
+      });
+
+      const now = new Date();
+      const saleRecord = {
+        receiptNo: `LCW-${receiptSequence++}`,
+        timestamp: now.toISOString(),
+        dateKey: now.toISOString().slice(0, 10),
+        method: currentCheckoutMethod === 'Card' ? 'Card (Capitec Speedpoint)' : 'Cash',
+        methodShort: currentCheckoutMethod,
+        items: saleItems,
+        total: total,
+        tendered: tendered,
+        change: change
+      };
+
+      salesHistory.unshift(saleRecord);
+      lastCompletedSale = saleRecord;
+
+      saveCatalog();
+      saveSales();
+
+      // Clear cart and close checkout modal
+      cart = [];
+      closeCheckoutModal();
+      renderCart();
+      renderProductGrid();
+
+      // Open Receipt Modal
+      showReceiptModal(saleRecord);
+    }
+
+    /**
+     * Render and Open Receipt Modal
+     */
+    function showReceiptModal(sale) {
+      const dateObj = new Date(sale.timestamp);
+      const formattedTime = dateObj.toLocaleString('en-ZA', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      document.getElementById('receipt-subtitle').textContent = `Paid via ${sale.method}`;
+      document.getElementById('receipt-meta').textContent = `${sale.receiptNo} • ${formattedTime}`;
+
+      document.getElementById('receipt-items-list').innerHTML = sale.items.map(item => `
+        <div class="flex justify-between items-start gap-2">
+          <div class="flex-1">
+            <span class="font-bold text-slate-900">${item.qty}x</span> ${item.name}
+            <div class="text-[10px] text-slate-400">@ ${formatZAR(item.unitPrice)} each</div>
+          </div>
+          <span class="font-bold text-slate-900 shrink-0">${formatZAR(item.lineTotal)}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('receipt-total').textContent = formatZAR(sale.total);
+      document.getElementById('receipt-method').textContent = sale.method;
+
+      const cashDetails = document.getElementById('receipt-cash-details');
+      if (sale.methodShort === 'Cash') {
+        cashDetails.classList.remove('hidden');
+        document.getElementById('receipt-tendered').textContent = formatZAR(sale.tendered);
+        document.getElementById('receipt-change').textContent = formatZAR(sale.change);
+      } else {
+        cashDetails.classList.add('hidden');
+      }
+
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function startNewOrder() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+      switchTab('register');
+    }
+
+    /**
+     * Copy Receipt Text to Clipboard using execCommand fallback
+     */
+    function copyReceiptText() {
+      if (!lastCompletedSale) return;
+      const s = lastCompletedSale;
+      const lines = [
+        'LYNCS CAR WASH - BEVERAGE RECEIPT',
+        `Receipt: ${s.receiptNo}`,
+        `Date: ${new Date(s.timestamp).toLocaleString('en-ZA')}`,
+        '--------------------------------',
+        ...s.items.map(i => `${i.qty}x ${i.name} - ${formatZAR(i.lineTotal)}`),
+        '--------------------------------',
+        `TOTAL: ${formatZAR(s.total)}`,
+        `METHOD: ${s.method}`
+      ];
+      if (s.methodShort === 'Cash') {
+        lines.push(`TENDERED: ${formatZAR(s.tendered)}`);
+        lines.push(`CHANGE: ${formatZAR(s.change)}`);
+      }
+
+      const textarea = document.createElement('textarea');
+      textarea.value = lines.join('\n');
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Receipt copied to clipboard', 'success');
+      } catch (e) {
+        showToast('Unable to copy receipt', 'warn');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * Render Sales History & Daily Summary View
+     */
+    function renderHistoryView() {
+      const filter = document.getElementById('history-date-filter').value;
+      const todayKey = new Date().toISOString().slice(0, 10);
+
+      const filteredSales = filter === 'TODAY'
+        ? salesHistory.filter(s => s.dateKey === todayKey)
+        : salesHistory;
+
+      let totalRev = 0;
+      let cashTotal = 0;
+      let cashCount = 0;
+      let cardTotal = 0;
+      let cardCount = 0;
+      let totalUnits = 0;
+
+      // Aggregate per-item units and revenue
+      const itemStats = {};
+      catalog.forEach(c => {
+        itemStats[c.id] = { name: c.name, units: 0, revenue: 0 };
+      });
+
+      filteredSales.forEach(sale => {
+        totalRev += sale.total;
+        if (sale.methodShort === 'Cash') {
+          cashTotal += sale.total;
+          cashCount += 1;
+        } else {
+          cardTotal += sale.total;
+          cardCount += 1;
+        }
+
+        sale.items.forEach(item => {
+          totalUnits += item.qty;
+          if (!itemStats[item.id]) {
+            itemStats[item.id] = { name: item.name, units: 0, revenue: 0 };
+          }
+          itemStats[item.id].units += item.qty;
+          itemStats[item.id].revenue += item.lineTotal;
+        });
+      });
+
+      // Sort items by units sold descending
+      const sortedItems = Object.values(itemStats).sort((a, b) => b.units - a.units);
+      const topDrink = sortedItems.length > 0 && sortedItems[0].units > 0
+        ? `${sortedItems[0].name} (${sortedItems[0].units})`
+        : '—';
+
+      document.getElementById('kpi-total-revenue').textContent = formatZAR(totalRev);
+      document.getElementById('kpi-tx-count').textContent = `${filteredSales.length} completed ${filteredSales.length === 1 ? 'sale' : 'sales'}`;
+      document.getElementById('kpi-cash-total').textContent = formatZAR(cashTotal);
+      document.getElementById('kpi-cash-count').textContent = `${cashCount} cash ${cashCount === 1 ? 'sale' : 'sales'}`;
+      document.getElementById('kpi-card-total').textContent = formatZAR(cardTotal);
+      document.getElementById('kpi-card-count').textContent = `${cardCount} Speedpoint ${cardCount === 1 ? 'sale' : 'sales'}`;
+      document.getElementById('kpi-units-sold').textContent = totalUnits;
+      document.getElementById('kpi-top-drink').textContent = `Top: ${topDrink}`;
+
+      // Render Item-by-Item Breakdown
+      const breakdownEl = document.getElementById('item-breakdown-list');
+      breakdownEl.innerHTML = sortedItems.map(stat => `
+        <div class="px-5 py-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-900 truncate">${stat.name}</p>
+            <p class="text-xs text-slate-400 font-medium">${formatZAR(stat.revenue)} revenue</p>
+          </div>
+          <span class="px-3 py-1 rounded-xl ${stat.units > 0 ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'} text-xs font-black shrink-0">
+            ${stat.units} sold
+          </span>
+        </div>
+      `).join('');
+
+      // Render Transactions Table
+      const tbody = document.getElementById('transactions-table-body');
+      if (filteredSales.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-12 px-4 text-center text-slate-400 font-semibold">
+              No sales recorded for this period yet.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filteredSales.map((sale, idx) => {
+        const timeStr = new Date(sale.timestamp).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+        const itemSummary = sale.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+        const isCash = sale.methodShort === 'Cash';
+
+        return `
+          <tr onclick="viewPastReceipt('${sale.receiptNo}')" class="hover:bg-slate-50 cursor-pointer transition">
+            <td class="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">${sale.receiptNo}</td>
+            <td class="py-3.5 px-4 text-slate-500 whitespace-nowrap">${timeStr}</td>
+            <td class="py-3.5 px-4 text-slate-700 max-w-[240px] truncate">${itemSummary}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${isCash ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">
+                ${isCash ? 'Cash' : 'Speedpoint'}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-black text-slate-900 whitespace-nowrap">${formatZAR(sale.total)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function viewPastReceipt(receiptNo) {
+      const sale = salesHistory.find(s => s.receiptNo === receiptNo);
+      if (sale) {
+        lastCompletedSale = sale;
+        showReceiptModal(sale);
+      }
+    }
+
+    // Google Drive OAuth & Folder Hierarchy State ("Lyncs/POS Sales Exports")
+    const GDRIVE_FOLDER_PATH = ['Lyncs', 'POS Sales Exports'];
+    const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    let gdriveAccessToken = null;
+    let gdriveTokenExpiry = 0;
+
+    function getGDriveClientId() {
+      return (localStorage.getItem(STORAGE_KEYS.GDRIVE_CLIENT_ID) || '').trim();
+    }
+
+    function openGDriveConfigModal() {
+      const input = document.getElementById('gdrive-client-id-input');
+      const badge = document.getElementById('gdrive-status-badge');
+      input.value = getGDriveClientId();
+      if (gdriveAccessToken && Date.now() < gdriveTokenExpiry) {
+        badge.textContent = 'Connected & Ready';
+        badge.className = 'font-extrabold text-emerald-600';
+      } else if (input.value) {
+        badge.textContent = 'Client ID saved (will prompt sign-in on export)';
+        badge.className = 'font-extrabold text-blue-600';
+      } else {
+        badge.textContent = 'Client ID required';
+        badge.className = 'font-extrabold text-amber-600';
+      }
+      document.getElementById('gdrive-config-modal').classList.remove('hidden');
+    }
+
+    function closeGDriveConfigModal() {
+      document.getElementById('gdrive-config-modal').classList.add('hidden');
+    }
+
+    async function saveGDriveClientId(triggerExportAfter = false) {
+      const clientId = document.getElementById('gdrive-client-id-input').value.trim();
+      if (!clientId) {
+        showToast('Please enter a valid Google OAuth Client ID', 'warn');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.GDRIVE_CLIENT_ID, clientId);
+      gdriveAccessToken = null;
+      gdriveTokenExpiry = 0;
+      try {
+        await ensureGDriveAccessToken();
+        closeGDriveConfigModal();
+        showToast('Google Drive connected!', 'success');
+        if (triggerExportAfter && salesHistory.length > 0) {
+          exportSalesCSV();
+        }
+      } catch (err) {
+        showToast(err.message || 'Google Drive authorization failed', 'warn');
+      }
+    }
+
+    function ensureGDriveAccessToken() {
+      return new Promise((resolve, reject) => {
+        if (gdriveAccessToken && Date.now() < gdriveTokenExpiry - 30000) {
+          resolve(gdriveAccessToken);
+          return;
+        }
+        const clientId = getGDriveClientId();
+        if (!clientId) {
+          reject(new Error('Google Drive Client ID not configured'));
+          return;
+        }
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          reject(new Error('Google Identity Services script is still loading. Please try again.'));
+          return;
+        }
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: GDRIVE_SCOPE,
+          callback: (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              gdriveAccessToken = tokenResponse.access_token;
+              const expiresIn = Number(tokenResponse.expires_in) || 3600;
+              gdriveTokenExpiry = Date.now() + expiresIn * 1000;
+              resolve(gdriveAccessToken);
+            } else {
+              reject(new Error('Google sign-in was cancelled or denied'));
+            }
+          },
+          error_callback: (err) => {
+            reject(new Error(err && err.message ? err.message : 'Google OAuth error'));
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: gdriveAccessToken ? '' : 'consent' });
+      });
+    }
+
+    /**
+     * Find or create a single Google Drive folder by name under parentId
+     */
+    async function findOrCreateDriveFolder(folderName, parentId, accessToken) {
+      const escapedName = folderName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const query = [
+        `name = '${escapedName}'`,
+        `mimeType = 'application/vnd.google-apps.folder'`,
+        `'${parentId}' in parents`,
+        `trashed = false`
+      ].join(' and ');
+
+      const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)&spaces=drive`;
+      const searchRes = await fetch(searchUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!searchRes.ok) {
+        throw new Error(`Drive folder lookup failed (${searchRes.status})`);
+      }
+      const searchData = await searchRes.json();
+      if (searchData.files && searchData.files.length > 0) {
+        return searchData.files[0].id;
+      }
+
+      // Folder does not exist — create it
+      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: folderName,
+          mimeType: 'application/vnd.google-apps.folder',
+          parents: [parentId]
+        })
+      });
+      if (!createRes.ok) {
+        throw new Error(`Failed creating folder "${folderName}" (${createRes.status})`);
+      }
+      const createdFolder = await createRes.json();
+      return createdFolder.id;
+    }
+
+    /**
+     * Resolve nested path "Lyncs/POS Sales Exports" in Google Drive
+     */
+    async function resolveTargetDriveFolder(accessToken) {
+      let currentParentId = 'root';
+      for (const segment of GDRIVE_FOLDER_PATH) {
+        currentParentId = await findOrCreateDriveFolder(segment, currentParentId, accessToken);
+      }
+      return currentParentId;
+    }
+
+    /**
+     * Upload CSV content via multipart upload into target Google Drive folder
+     */
+    async function uploadCSVToDriveFolder(fileName, csvContent, folderId, accessToken) {
+      const boundary = '-------lyncs_pos_multipart_boundary_' + Date.now();
+      const metadata = {
+        name: fileName,
+        mimeType: 'text/csv',
+        parents: [folderId]
+      };
+
+      const multipartBody =
+        `--${boundary}\r\n` +
+        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: text/csv; charset=UTF-8\r\n\r\n` +
+        `${csvContent}\r\n` +
+        `--${boundary}--`;
+
+      const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': `multipart/related; boundary="${boundary}"`
+        },
+        body: multipartBody
+      });
+
+      if (!uploadRes.ok) {
+        throw new Error(`Google Drive upload failed (${uploadRes.status})`);
+      }
+      return await uploadRes.json();
+    }
+
+    /**
+     * Build CSV payload from current filter
+     */
+    function buildSalesCSVPayload() {
+      const filter = document.getElementById('history-date-filter').value;
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const filteredSales = filter === 'TODAY'
+        ? salesHistory.filter(s => s.dateKey === todayKey)
+        : salesHistory;
+
+      if (filteredSales.length === 0) {
+        return null;
+      }
+
+      const headers = ['Receipt No', 'Date', 'Time', 'Payment Method', 'Items Sold', 'Total (ZAR)', 'Cash Tendered (ZAR)', 'Change Given (ZAR)'];
+      const rows = filteredSales.map(s => {
+        const dt = new Date(s.timestamp);
+        const dateStr = dt.toLocaleDateString('en-ZA');
+        const timeStr = dt.toLocaleTimeString('en-ZA');
+        const itemsStr = s.items.map(i => `${i.qty}x ${i.name}`).join(' | ');
+        return [
+          s.receiptNo,
+          dateStr,
+          timeStr,
+          `"${s.method}"`,
+          `"${itemsStr}"`,
+          s.total.toFixed(2),
+          s.tendered.toFixed(2),
+          s.change.toFixed(2)
+        ].join(',');
+      });
+
+      const suffix = filter === 'TODAY' ? todayKey : `All_Sales_${todayKey}`;
+      return {
+        fileName: `Lyncs_Car_Wash_Beverage_Sales_${suffix}.csv`,
+        csvContent: [headers.join(','), ...rows].join('\n')
+      };
+    }
+
+    /**
+     * Local browser download fallback
+     */
+    function downloadCSVLocallyFallback() {
+      const payload = buildSalesCSVPayload();
+      if (!payload) {
+        showToast('No sales available to export', 'warn');
+        return;
+      }
+      const blob = new Blob([payload.csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', payload.fileName);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      closeGDriveConfigModal();
+      showToast('CSV downloaded locally', 'success');
+    }
+
+    /**
+     * Export Filtered Sales History to Google Drive folder "Lyncs/POS Sales Exports"
+     */
+    async function exportSalesCSV() {
+      const payload = buildSalesCSVPayload();
+      if (!payload) {
+        showToast('No sales available to export', 'warn');
+        return;
+      }
+
+      if (!getGDriveClientId()) {
+        openGDriveConfigModal();
+        showToast('Configure Google Drive Client ID to export to Lyncs/POS Sales Exports', 'info');
+        return;
+      }
+
+      const exportBtn = document.getElementById('btn-export-csv');
+      const originalBtnHTML = exportBtn.innerHTML;
+      exportBtn.disabled = true;
+      exportBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-emerald-400 text-base"></i><span>Exporting to Drive...</span>`;
+
+      try {
+        const accessToken = await ensureGDriveAccessToken();
+        const folderId = await resolveTargetDriveFolder(accessToken);
+        await uploadCSVToDriveFolder(payload.fileName, payload.csvContent, folderId, accessToken);
+        showToast('Exported to Drive: Lyncs/POS Sales Exports', 'success');
+      } catch (err) {
+        console.error('Google Drive CSV export error:', err);
+        showToast(err.message || 'Drive export failed', 'warn');
+      } finally {
+        exportBtn.disabled = false;
+        exportBtn.innerHTML = originalBtnHTML;
+      }
+    }
+
+    /**
+     * Render Inventory & Price Management View
+     */
+    function renderInventoryView() {
+      const tbody = document.getElementById('inventory-table-body');
+      tbody.innerHTML = catalog.map((item, idx) => `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="py-3.5 px-5 font-bold text-slate-400">${idx + 1}</td>
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl ${item.softBg} ${item.badgeText} flex items-center justify-center shrink-0">
+                <i class="fa-solid ${item.icon}"></i>
+              </span>
+              <span class="font-extrabold text-slate-900">${item.name}</span>
+            </div>
+          </td>
+          <td class="py-3.5 px-5">
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">${item.category}</span>
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="relative w-32">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 font-extrabold text-slate-400">R</span>
+              <input
+                type="number"
+                step="0.50"
+                min="0"
+                value="${item.price.toFixed(2)}"
+                onchange="updateItemPrice('${item.id}', this.value)"
+                class="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none font-extrabold text-slate-900 bg-white"
+              >
+            </div>
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="adjustItemStock('${item.id}', -1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700 flex items-center justify-center">-</button>
+              <input
+                type="number"
+                min="0"
+                value="${item.stock}"
+                onchange="setItemStock('${item.id}', this.value)"
+                class="w-16 text-center py-2 rounded-xl border border-slate-300 font-extrabold text-slate-900"
+              >
+              <button type="button" onclick="adjustItemStock('${item.id}', 1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700 flex items-center justify-center">+</button>
+            </div>
+          </td>
+          <td class="py-3.5 px-5 text-right whitespace-nowrap">
+            <button type="button" onclick="adjustItemStock('${item.id}', 12)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-extrabold transition">
+              +12 Pack
+            </button>
+            <button type="button" onclick="adjustItemStock('${item.id}', 24)" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold ml-1 transition">
+              +24 Case
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateItemPrice(itemId, rawValue) {
+      const val = parseFloat(rawValue);
+      if (isNaN(val) || val < 0) return;
+      const item = catalog.find(i => i.id === itemId);
+      if (item) {
+        item.price = val;
+        saveCatalog();
+        renderCart();
+        showToast(`Updated ${item.shortName} price to ${formatZAR(val)}`, 'success');
+      }
+    }
+
+    function adjustItemStock(itemId, delta) {
+      const item = catalog.find(i => i.id === itemId);
+      if (item) {
+        item.stock = Math.max(0, item.stock + delta);
+        saveCatalog();
+        renderInventoryView();
+      }
+    }
+
+    function setItemStock(itemId, rawValue) {
+      const val = parseInt(rawValue, 10);
+      if (isNaN(val) || val < 0) return;
+      const item = catalog.find(i => i.id === itemId);
+      if (item) {
+        item.stock = val;
+        saveCatalog();
+      }
+    }
+
+    function requestResetCatalog() {
+      document.getElementById('reset-catalog-confirm').classList.remove('hidden');
+    }
+
+    function cancelResetCatalog() {
+      document.getElementById('reset-catalog-confirm').classList.add('hidden');
+    }
+
+    function confirmResetCatalog() {
+      catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+      saveCatalog();
+      cancelResetCatalog();
+      renderInventoryView();
+      renderCart();
+      renderProductGrid();
+      showToast('Default Lyncs Car Wash prices restored', 'success');
+    }
+
+    /**
+     * Initialize Application on Load
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateClock();
+      setInterval(updateClock, 15000);
+      renderProductGrid();
+      renderCart();
+    });
+  </script>
+</body>
+</html>
