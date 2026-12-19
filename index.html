@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Lyncs Car Wash — Beverage POS</title>
+  <title>Lyncs Car Wash — Car Wash &amp; Beverage POS</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Inter Font -->
@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <!-- Google Identity Services for Google Drive Export -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- html2pdf.js for generating downloadable PDF invoices -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -25,26 +27,50 @@
       }
     }
   </script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #invoice-print-sheet, #invoice-print-sheet * {
+        visibility: visible;
+      }
+      #invoice-print-sheet {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 24px !important;
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white overflow-x-hidden">
 
   <!-- Main App Wrapper -->
-  <div id="app" class="min-h-screen flex flex-col max-w-[1600px] mx-auto">
+  <div id="app" class="min-h-screen flex flex-col max-w-[1640px] mx-auto">
 
     <!-- Top Navigation Bar -->
     <header class="bg-slate-900 text-white px-4 sm:px-6 py-3 shadow-md sticky top-0 z-30">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <!-- Brand Identity -->
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
-            <i class="fa-solid fa-car-wash text-white text-xl"></i>
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-lg shadow-amber-500/25">
+            <i class="fa-solid fa-car-side text-slate-950 text-xl"></i>
           </div>
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">Lyncs Car Wash</h1>
-              <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30 rounded-full">Beverage POS</span>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/35 rounded-full">Car Wash &amp; Beverage POS</span>
             </div>
-            <p id="live-clock" class="text-xs text-slate-400 mt-1 font-medium">Loading date & time...</p>
+            <p id="live-clock" class="text-xs text-slate-400 mt-1 font-medium">Loading date &amp; time...</p>
           </div>
         </div>
 
@@ -57,6 +83,10 @@
           <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
             <i class="fa-solid fa-chart-pie"></i>
             <span>Sales History &amp; Daily Summary</span>
+          </button>
+          <button onclick="switchTab('invoices')" id="tab-btn-invoices" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+            <span>Invoices</span>
           </button>
           <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
             <i class="fa-solid fa-boxes-stacked"></i>
@@ -74,41 +104,83 @@
     <!-- ===================================================================== -->
     <main id="view-register" class="flex-1 flex flex-col lg:flex-row gap-4 p-4 sm:p-5">
 
-      <!-- LEFT COLUMN: BEVERAGE PRODUCT GRID -->
-      <section class="flex-1 flex flex-col min-w-0">
-        <!-- Category Filter & Quick Search Bar -->
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto">
-            <button onclick="setCategoryFilter('ALL')" data-cat="ALL" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition">
-              All Drinks (11)
-            </button>
-            <button onclick="setCategoryFilter('Soda')" data-cat="Soda" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
-              Sodas
-            </button>
-            <button onclick="setCategoryFilter('Water')" data-cat="Water" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
-              Water
-            </button>
-            <button onclick="setCategoryFilter('Energy')" data-cat="Energy" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
-              Energy &amp; Sport
-            </button>
-            <button onclick="setCategoryFilter('Juice')" data-cat="Juice" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
-              Fruit Juice
-            </button>
+      <!-- LEFT COLUMN: CAR WASH SERVICES & BEVERAGE PRODUCT GRID -->
+      <section class="flex-1 flex flex-col min-w-0 space-y-5">
+        <!-- Car Wash Services Section -->
+        <div class="bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-md border border-slate-800 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black">
+                <i class="fa-solid fa-car-side"></i>
+              </span>
+              <div>
+                <h2 class="text-base sm:text-lg font-black text-white leading-tight">Car Wash Services</h2>
+                <p class="text-xs text-slate-400 font-medium">Select vehicle size, then tap a package to add</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 text-[10px] font-black uppercase tracking-wider">Reg Plate Required</span>
           </div>
 
-          <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 ml-auto">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span>Tap tile to add</span>
-          </div>
+          <!-- Vehicle Size Selector -->
+          <div id="vehicle-size-selector" class="flex flex-wrap gap-2"></div>
+
+          <!-- Car Wash Packages Grid -->
+          <div id="carwash-services-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
         </div>
 
-        <!-- Product Grid -->
-        <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 auto-rows-fr">
-          <!-- Populated dynamically via JS -->
+        <!-- Carpet Cleaning Services Section -->
+        <div class="bg-teal-950 rounded-3xl p-4 sm:p-5 shadow-md border border-teal-800 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-teal-400 text-teal-950 flex items-center justify-center font-black">
+                <i class="fa-solid fa-rug"></i>
+              </span>
+              <div>
+                <h2 class="text-base sm:text-lg font-black text-white leading-tight">Carpet Cleaning</h2>
+                <p class="text-xs text-teal-200/80 font-medium">Select carpet size, then tap soil level to add</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-teal-400/20 text-teal-200 border border-teal-300/30 text-[10px] font-black uppercase tracking-wider">Customer Details Required</span>
+          </div>
+
+          <!-- Carpet Size Selector -->
+          <div id="carpet-size-selector" class="flex flex-wrap gap-2"></div>
+
+          <!-- Carpet Soil-Level Packages Grid -->
+          <div id="carpet-services-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Beverage Category Filter & Product Grid -->
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto">
+              <button onclick="setCategoryFilter('ALL')" data-cat="ALL" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition">
+                All Items (22)
+              </button>
+              <button onclick="setCategoryFilter('Soda')" data-cat="Soda" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+                Sodas
+              </button>
+              <button onclick="setCategoryFilter('Water')" data-cat="Water" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+                Water
+              </button>
+              <button onclick="setCategoryFilter('Energy')" data-cat="Energy" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+                Energy &amp; Sport
+              </button>
+              <button onclick="setCategoryFilter('Juice')" data-cat="Juice" class="cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+                Fruit Juice
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 ml-auto">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span>Tap tile to add</span>
+            </div>
+          </div>
+
+          <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 auto-rows-fr"></div>
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: LIVE ORDER CART & CHECKOUT PANEL -->
+      <!-- RIGHT COLUMN: LIVE ORDER CART, TIPS & CHECKOUT PANEL -->
       <aside class="w-full lg:w-[410px] xl:w-[440px] shrink-0 bg-white rounded-3xl shadow-lg border border-slate-200/90 flex flex-col lg:sticky lg:top-[84px] lg:h-[calc(100vh-104px)] overflow-hidden">
         <!-- Cart Header -->
         <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
@@ -127,7 +199,7 @@
           </button>
         </div>
 
-        <!-- Clear Cart Inline Confirmation Banner (replaces confirm()) -->
+        <!-- Clear Cart Inline Confirmation Banner -->
         <div id="clear-cart-confirm" class="hidden px-4 py-3 bg-rose-600 text-white flex items-center justify-between gap-2 text-xs font-bold">
           <span>Clear all items from this order?</span>
           <div class="flex items-center gap-2">
@@ -137,16 +209,40 @@
         </div>
 
         <!-- Cart Items Scrollable List -->
-        <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[220px]">
-          <!-- Empty state or cart rows rendered here -->
+        <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[180px]"></div>
+
+        <!-- Tip Section -->
+        <div class="px-5 py-3 bg-emerald-50/60 border-t border-emerald-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-hand-holding-dollar text-emerald-600"></i>
+              <span>Tip</span>
+            </span>
+            <span id="tip-badge-display" class="text-xs font-black text-emerald-700">R0.00</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" onclick="setTipAmount(0)" data-tip="0" class="tip-preset-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition">No Tip</button>
+            <button type="button" onclick="setTipAmount(10)" data-tip="10" class="tip-preset-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition">R10</button>
+            <button type="button" onclick="setTipAmount(20)" data-tip="20" class="tip-preset-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition">R20</button>
+            <button type="button" onclick="setTipAmount(30)" data-tip="30" class="tip-preset-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition">R30</button>
+            <button type="button" onclick="setTipAmount(50)" data-tip="50" class="tip-preset-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition">R50</button>
+          </div>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">R</span>
+            <input type="number" id="custom-tip-input" min="0" step="1" oninput="handleCustomTipInput(this.value)" placeholder="Custom tip amount..." class="w-full pl-7 pr-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-xs font-extrabold text-slate-900 focus:border-emerald-600 focus:outline-none">
+          </div>
         </div>
 
         <!-- Cart Totals & Payment Buttons -->
-        <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-4">
-          <div class="space-y-1.5">
+        <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-3.5">
+          <div class="space-y-1">
             <div class="flex items-center justify-between text-sm font-medium text-slate-500">
               <span>Subtotal (VAT Incl.)</span>
               <span id="cart-subtotal">R0.00</span>
+            </div>
+            <div class="flex items-center justify-between text-sm font-bold text-emerald-700">
+              <span>Tip</span>
+              <span id="cart-tip-line">R0.00</span>
             </div>
             <div class="flex items-center justify-between pt-1">
               <span class="text-lg font-extrabold text-slate-900">Total Due</span>
@@ -154,7 +250,6 @@
             </div>
           </div>
 
-          <!-- Primary Payment Method Triggers -->
           <div class="grid grid-cols-2 gap-3 pt-1">
             <button onclick="openCheckoutModal('Cash')" id="btn-pay-cash" disabled class="flex flex-col items-center justify-center gap-1 py-4 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold shadow-md shadow-emerald-600/20 transition disabled:opacity-40 disabled:pointer-events-none">
               <div class="flex items-center gap-2 text-base">
@@ -180,11 +275,10 @@
     <!-- TAB 2: SALES HISTORY & DAILY SUMMARY                                  -->
     <!-- ===================================================================== -->
     <main id="view-history" class="hidden flex-1 p-4 sm:p-6 space-y-6">
-      <!-- Header & CSV Export -->
       <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
         <div>
           <h2 class="text-xl sm:text-2xl font-black text-slate-900">Sales History &amp; Daily Summary</h2>
-          <p class="text-sm text-slate-500 font-medium mt-0.5">Live breakdown of today's beverage revenue, tender types, and unit volume.</p>
+          <p class="text-sm text-slate-500 font-medium mt-0.5">Live breakdown of revenue, tips, tender types, and line-item volume.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <select id="history-date-filter" onchange="renderHistoryView()" class="px-4 py-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -195,72 +289,55 @@
             <i class="fa-brands fa-google-drive text-blue-600 text-base"></i>
             <span class="hidden sm:inline">Drive Setup</span>
           </button>
-          <button id="btn-export-csv" onclick="exportSalesCSV()" class="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-sm font-bold flex items-center gap-2 shadow-sm transition">
+          <button onclick="downloadCSVLocally(false)" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 text-sm font-bold flex items-center gap-2 transition">
+            <i class="fa-solid fa-download text-slate-600"></i>
+            <span>Export to Local</span>
+          </button>
+          <button id="btn-export-drive" onclick="exportSalesCSV()" class="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-sm font-bold flex items-center gap-2 shadow-sm transition">
             <i class="fa-brands fa-google-drive text-emerald-400 text-base"></i>
-            <span>Export CSV to Drive</span>
+            <span>Export to Drive</span>
           </button>
         </div>
       </div>
 
-      <!-- KPI Summary Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Revenue</span>
-            <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-coins"></i></span>
-          </div>
-          <p id="kpi-total-revenue" class="text-3xl font-black text-slate-900 mt-3">R0.00</p>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Revenue</span>
+          <p id="kpi-total-revenue" class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">R0.00</p>
           <p id="kpi-tx-count" class="text-xs font-semibold text-slate-500 mt-1">0 completed sales</p>
         </div>
-
         <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Cash Sales</span>
-            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-money-bill-wave"></i></span>
-          </div>
-          <p id="kpi-cash-total" class="text-3xl font-black text-emerald-700 mt-3">R0.00</p>
-          <p id="kpi-cash-count" class="text-xs font-semibold text-slate-500 mt-1">0 cash transactions</p>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Cash Sales</span>
+          <p id="kpi-cash-total" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-3">R0.00</p>
+          <p id="kpi-cash-count" class="text-xs font-semibold text-slate-500 mt-1">0 cash sales</p>
         </div>
-
         <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Capitec Speedpoint</span>
-            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-credit-card"></i></span>
-          </div>
-          <p id="kpi-card-total" class="text-3xl font-black text-blue-700 mt-3">R0.00</p>
-          <p id="kpi-card-count" class="text-xs font-semibold text-slate-500 mt-1">0 card transactions</p>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Capitec Speedpoint</span>
+          <p id="kpi-card-total" class="text-2xl sm:text-3xl font-black text-blue-700 mt-3">R0.00</p>
+          <p id="kpi-card-count" class="text-xs font-semibold text-slate-500 mt-1">0 card sales</p>
         </div>
-
         <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Beverages Sold</span>
-            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-bottle-water"></i></span>
-          </div>
-          <p id="kpi-units-sold" class="text-3xl font-black text-slate-900 mt-3">0</p>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Tips Collected</span>
+          <p id="kpi-tips-total" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-3">R0.00</p>
+          <p id="kpi-tips-breakdown" class="text-xs font-semibold text-slate-500 mt-1">Cash: R0.00 &bull; Card: R0.00</p>
+        </div>
+        <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Items Sold</span>
+          <p id="kpi-units-sold" class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">0</p>
           <p id="kpi-top-drink" class="text-xs font-semibold text-slate-500 mt-1 truncate">Top: —</p>
         </div>
       </div>
 
-      <!-- Two-Column Breakdown: Item-by-Item Units Sold & Recent Transactions -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Item-by-Item Performance (5 cols) -->
-        <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="lg:col-span-4 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
           <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
             <h3 class="text-base font-extrabold text-slate-900">Item-by-Item Breakdown</h3>
-            <p class="text-xs text-slate-500 font-medium">Units sold &amp; revenue per beverage</p>
           </div>
-          <div id="item-breakdown-list" class="divide-y divide-slate-100 overflow-y-auto max-h-[500px]">
-            <!-- Rendered dynamically -->
-          </div>
+          <div id="item-breakdown-list" class="divide-y divide-slate-100 overflow-y-auto max-h-[500px]"></div>
         </div>
-
-        <!-- Recent Transactions Log (7 cols) -->
-        <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-          <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Completed Transactions</h3>
-              <p class="text-xs text-slate-500 font-medium">Tap any sale to view receipt</p>
-            </div>
+        <div class="lg:col-span-8 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
+            <h3 class="text-base font-extrabold text-slate-900">Completed Transactions</h3>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -268,14 +345,14 @@
                 <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   <th class="py-3 px-4">Receipt #</th>
                   <th class="py-3 px-4">Time</th>
+                  <th class="py-3 px-4">Car Reg</th>
                   <th class="py-3 px-4">Items</th>
                   <th class="py-3 px-4">Method</th>
+                  <th class="py-3 px-4 text-right">Tip</th>
                   <th class="py-3 px-4 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody id="transactions-table-body" class="divide-y divide-slate-100 text-sm">
-                <!-- Rendered dynamically -->
-              </tbody>
+              <tbody id="transactions-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
           </div>
         </div>
@@ -283,13 +360,117 @@
     </main>
 
     <!-- ===================================================================== -->
-    <!-- TAB 3: INVENTORY & PRICES                                             -->
+    <!-- TAB 3: INVOICES (CAR WASH SERVICE INVOICE GENERATOR)                  -->
+    <!-- ===================================================================== -->
+    <main id="view-invoices" class="hidden flex-1 p-4 sm:p-6 space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT: CAR WASH SALES SELECTOR & CLIENT DETAILS (5 cols) -->
+        <section class="xl:col-span-5 space-y-4 no-print">
+          <!-- Header Card -->
+          <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xl font-black text-slate-900">Car Wash Invoices</h2>
+                <p class="text-xs text-slate-500 font-medium mt-0.5">Select any car wash sale below to generate a printable tax invoice.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">PDF / Print</span>
+            </div>
+
+            <!-- Client / Billing Details Form -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Customer / Bill To Details (Optional)</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label for="inv-client-name" class="block text-[11px] font-bold text-slate-600 mb-1">Client / Company Name</label>
+                  <input type="text" id="inv-client-name" oninput="renderInvoicePreview()" placeholder="e.g. John Doe / Fleet Co." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:border-blue-600 focus:outline-none">
+                </div>
+                <div>
+                  <label for="inv-client-phone" class="block text-[11px] font-bold text-slate-600 mb-1">Phone / Email</label>
+                  <input type="text" id="inv-client-phone" oninput="renderInvoicePreview()" placeholder="e.g. 082 123 4567" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:border-blue-600 focus:outline-none">
+                </div>
+              </div>
+              <div>
+                <label for="inv-notes" class="block text-[11px] font-bold text-slate-600 mb-1">Invoice Notes / Payment Reference</label>
+                <input type="text" id="inv-notes" oninput="renderInvoicePreview()" placeholder="Thank you for your business!" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:border-blue-600 focus:outline-none">
+              </div>
+            </div>
+
+            <!-- Invoice Logo Uploader (guarantees logo renders in preview & print) -->
+            <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-extrabold text-amber-950">Invoice Logo Image</p>
+                <p id="inv-logo-status" class="text-[11px] text-amber-800/80 font-medium">Upload your logo file once to embed it permanently in invoices.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-upload"></i>
+                  <span>Upload Logo</span>
+                  <input type="file" accept="image/*" class="hidden" onchange="handleInvoiceLogoUpload(this)">
+                </label>
+                <button type="button" onclick="clearSavedInvoiceLogo()" id="btn-clear-logo" class="hidden px-2.5 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selectable Car Wash Sales List -->
+          <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+              <span class="text-sm font-extrabold flex items-center gap-2">
+                <i class="fa-solid fa-car-side text-amber-400"></i>
+                <span>Car Wash Service Sales</span>
+              </span>
+              <span id="invoice-sales-count" class="text-xs font-bold text-slate-300">0 sales</span>
+            </div>
+            <div id="invoice-sales-list" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT: LIVE PRINTABLE INVOICE SHEET (7 cols) -->
+        <section class="xl:col-span-7 space-y-3">
+          <!-- Invoice Action Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-200 no-print">
+            <span class="text-xs font-extrabold text-slate-600 flex items-center gap-2">
+              <i class="fa-solid fa-eye text-blue-600"></i>
+              <span>Live Invoice Preview</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyInvoiceText()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1.5 transition">
+                <i class="fa-regular fa-copy"></i>
+                <span>Copy Text</span>
+              </button>
+              <button type="button" onclick="emailCurrentInvoice()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                <i class="fa-solid fa-envelope"></i>
+                <span>Email Invoice</span>
+              </button>
+              <button type="button" onclick="printCurrentInvoice()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition">
+                <i class="fa-solid fa-print"></i>
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Printable White Invoice Paper -->
+          <div id="invoice-print-sheet" class="bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-10 space-y-6">
+            <!-- Populated dynamically via renderInvoicePreview() -->
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: INVENTORY & PRICES                                             -->
     <!-- ===================================================================== -->
     <main id="view-inventory" class="hidden flex-1 p-4 sm:p-6 space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
         <div>
           <h2 class="text-xl sm:text-2xl font-black text-slate-900">Inventory &amp; Price Management</h2>
-          <p class="text-sm text-slate-500 font-medium mt-0.5">Adjust unit prices (ZAR) or update cooler stock levels. Changes save automatically.</p>
+          <p class="text-sm text-slate-500 font-medium mt-0.5">Edit Car Wash tier pricing or Beverage unit prices &amp; cooler stock. Changes save automatically.</p>
         </div>
         <div class="flex items-center gap-2.5">
           <button onclick="requestResetCatalog()" class="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition">
@@ -302,7 +483,7 @@
       <div id="reset-catalog-confirm" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 text-amber-900 font-bold text-sm">
           <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg"></i>
-          <span>Restore all 11 beverages to their original Lyncs Car Wash price list values?</span>
+          <span>Restore all Car Wash services and 17 beverages to their original Lyncs Car Wash price list values?</span>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="confirmResetCatalog()" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700">Yes, Restore Prices</button>
@@ -310,8 +491,39 @@
         </div>
       </div>
 
-      <!-- Inventory & Price Table -->
+      <!-- Car Wash Services Pricing Table -->
       <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-car-side text-amber-400"></i>
+            <h3 class="text-base font-extrabold">Car Wash Services Pricing (ZAR by Vehicle Size)</h3>
+          </div>
+          <span class="text-xs text-slate-400 font-semibold">Services do not track cooler stock</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-5">Service Package</th>
+                <th class="py-3.5 px-4">Small (R)</th>
+                <th class="py-3.5 px-4">Medium (R)</th>
+                <th class="py-3.5 px-4">Large (R)</th>
+                <th class="py-3.5 px-4">Extra-Large (R)</th>
+              </tr>
+            </thead>
+            <tbody id="carwash-inventory-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Beverage Inventory & Price Table -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+          <i class="fa-solid fa-bottle-water text-blue-600"></i>
+          <h3 class="text-base font-extrabold text-slate-900">Beverages Pricing &amp; Cooler Stock</h3>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -351,14 +563,20 @@
       </div>
 
       <!-- Modal Body -->
-      <div class="p-6 space-y-5">
-        <!-- Total Due Display -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Amount Due</span>
-            <p id="modal-order-summary" class="text-xs font-semibold text-slate-500 mt-0.5">0 items</p>
+      <div class="p-6 space-y-4">
+        <!-- Total Due Display with Breakdown -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Amount Due</span>
+              <p id="modal-order-summary" class="text-xs font-semibold text-slate-600 mt-0.5">0 items</p>
+            </div>
+            <span id="modal-total-due" class="text-3xl font-black text-slate-900">R0.00</span>
           </div>
-          <span id="modal-total-due" class="text-3xl font-black text-slate-900">R0.00</span>
+          <div class="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+            <span id="modal-breakdown-line" class="text-slate-500">Items: R0.00 &bull; Tip: R0.00</span>
+            <div id="modal-car-reg-badges" class="hidden flex flex-wrap items-center gap-1"></div>
+          </div>
         </div>
 
         <!-- Tender Switcher -->
@@ -416,7 +634,7 @@
               <i class="fa-solid fa-wifi rotate-90 text-2xl"></i>
             </div>
             <h4 class="text-base font-extrabold text-blue-950">Tap or Insert Card on Capitec Speedpoint</h4>
-            <p class="text-xs text-blue-800 font-medium max-w-xs mx-auto">Enter the total amount on the Speedpoint terminal and confirm once approved.</p>
+            <p class="text-xs text-blue-800 font-medium max-w-xs mx-auto">Enter the full amount (including any tip) on the Speedpoint terminal and confirm once approved.</p>
           </div>
         </div>
 
@@ -447,8 +665,10 @@
       <div id="receipt-printable-area" class="p-6 overflow-y-auto space-y-4 font-mono text-xs text-slate-800 bg-slate-50/60">
         <div class="text-center border-b border-dashed border-slate-300 pb-3">
           <p class="font-sans text-base font-black text-slate-900 uppercase tracking-wide">Lyncs Car Wash</p>
-          <p class="text-[11px] text-slate-500">Refreshments &amp; Beverage Kiosk</p>
-          <p id="receipt-meta" class="text-[11px] text-slate-500 mt-1">Receipt #0001 • Date</p>
+          <p class="font-sans text-[11px] font-semibold text-slate-500">A Legacy of Clean. A Standard of Good.</p>
+          <p class="font-sans text-[10px] text-slate-500 mt-0.5">1 Ludel Cl, Montague Gardens, Cape Town, 7441</p>
+          <p class="font-sans text-[10px] text-slate-500">@ Aura Padel opposite Dunlop &bull; +27 81 348 4301</p>
+          <p id="receipt-meta" class="text-[11px] text-slate-600 font-bold mt-2">Receipt #LCW-1001 &bull; Date</p>
         </div>
 
         <!-- Line Items -->
@@ -458,11 +678,19 @@
 
         <!-- Totals -->
         <div class="space-y-1.5 text-xs">
-          <div class="flex justify-between font-sans text-sm font-black text-slate-900">
+          <div class="flex justify-between text-slate-600">
+            <span>Items Subtotal</span>
+            <span id="receipt-subtotal">R0.00</span>
+          </div>
+          <div class="flex justify-between text-emerald-700 font-bold">
+            <span>Tip</span>
+            <span id="receipt-tip">R0.00</span>
+          </div>
+          <div class="flex justify-between font-sans text-sm font-black text-slate-900 pt-1 border-t border-slate-200">
             <span>TOTAL PAID</span>
             <span id="receipt-total">R0.00</span>
           </div>
-          <div class="flex justify-between text-slate-600">
+          <div class="flex justify-between text-slate-600 pt-1">
             <span>Payment Method</span>
             <span id="receipt-method" class="font-bold">Cash</span>
           </div>
@@ -479,7 +707,7 @@
         </div>
 
         <div class="text-center pt-2 text-[11px] text-slate-400 font-sans">
-          Thank you for visiting Lyncs Car Wash!
+          Thank you for visiting Lyncs Car Wash! (@LYNCSCARWASH)
         </div>
       </div>
 
@@ -489,9 +717,13 @@
           <i class="fa-regular fa-copy"></i>
           <span>Copy</span>
         </button>
-        <button onclick="startNewOrder()" class="col-span-2 py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-black shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
+        <button onclick="openInvoiceFromReceipt()" class="col-span-1 py-3.5 px-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+          <span>Invoice</span>
+        </button>
+        <button onclick="startNewOrder()" class="col-span-1 py-3.5 px-3 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs font-black shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 transition">
           <i class="fa-solid fa-plus"></i>
-          <span>Start New Order</span>
+          <span>New Order</span>
         </button>
       </div>
     </div>
@@ -534,8 +766,8 @@
             <i class="fa-brands fa-google-drive"></i>
             <span>Save &amp; Connect Drive</span>
           </button>
-          <button type="button" onclick="downloadCSVLocallyFallback()" class="py-3.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
-            Local Download
+          <button type="button" onclick="downloadCSVLocally(true)" class="py-3.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
+            Export to Local
           </button>
         </div>
       </div>
@@ -547,8 +779,166 @@
   <!-- ======================================================================= -->
   <script>
     /**
-     * Default Beverage Catalog from the Lyncs Car Wash Price List
-     * Exact 11 items and exact ZAR prices.
+     * Generate a PDF of the invoice, download it, and open the email client
+     */
+    async function emailCurrentInvoice() {
+      const sale = salesHistory.find(s => s.receiptNo === selectedInvoiceReceiptNo);
+      if (!sale) {
+        showToast('Select a car wash sale to email', 'warn');
+        return;
+      }
+
+      const sheet = document.getElementById('invoice-print-sheet');
+      const clientName = (document.getElementById('inv-client-name')?.value || '').trim() || 'Walk-In Customer';
+      const clientContact = (document.getElementById('inv-client-phone')?.value || '').trim();
+      const notes = (document.getElementById('inv-notes')?.value || '').trim();
+      const toEmail = clientContact.includes('@') ? clientContact : '';
+      const invNumber = `INV-${sale.receiptNo.replace('LCW-', '')}`;
+      const pdfFileName = `Lyncs_Car_Wash_Invoice_${invNumber}.pdf`;
+
+      const subject = `Lyncs Car Wash Invoice ${invNumber}`;
+      const bodyText = [
+        `Hi ${clientName},`,
+        '',
+        `Please find attached your Lyncs Car Wash invoice (${invNumber}) for your recent visit.`,
+        `Total Paid: ${formatZAR(sale.total)} (${sale.method})`,
+        '',
+        notes || 'Thank you for choosing Lyncs Car Wash!',
+        '',
+        'Kind regards,',
+        'Lyncs Car Wash',
+        '1 Ludel Cl, Montague Gardens, Cape Town, 7441 | +27 81 348 4301'
+      ].join('\n');
+
+      showToast('Generating PDF invoice...', 'info');
+
+      try {
+        if (window.html2pdf && sheet) {
+          const opt = {
+            margin: 10,
+            filename: pdfFileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          };
+
+          const pdfBlob = await html2pdf().set(opt).from(sheet).outputPdf('blob');
+          const pdfFile = new File([pdfBlob], pdfFileName, { type: 'application/pdf' });
+
+          // Use native share sheet if browser supports attaching PDF files directly (iPad / mobile)
+          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({
+              title: subject,
+              text: bodyText,
+              files: [pdfFile]
+            });
+            showToast('Invoice PDF shared!', 'success');
+            return;
+          }
+
+          // Fallback for desktop browsers: download PDF and open pre-filled email draft
+          const blobUrl = URL.createObjectURL(pdfBlob);
+          const dlLink = document.createElement('a');
+          dlLink.href = blobUrl;
+          dlLink.download = pdfFileName;
+          document.body.appendChild(dlLink);
+          dlLink.click();
+          document.body.removeChild(dlLink);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        } else {
+          showToast('PDF generator unavailable — opening print dialog instead', 'warn');
+          window.print();
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        console.error('PDF generation failed:', err);
+        showToast('Could not generate PDF automatically', 'warn');
+      }
+
+      const mailtoUrl = `mailto:${encodeURIComponent(toEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+      setTimeout(() => {
+        window.location.href = mailtoUrl;
+        showToast(`PDF downloaded (${pdfFileName}). Attach it to the email draft.`, 'success');
+      }, 300);
+    }
+
+    /**
+     * Vehicle Sizes & Default Car Wash Services Catalog (from Lyncs price list)
+     */
+    const VEHICLE_SIZES = [
+      { id: 'Small', label: 'SMALL', desc: 'Compact hatchbacks (Polo, Datsun etc.)' },
+      { id: 'Medium', label: 'MEDIUM', desc: 'Large hatchbacks, sedans, coupes' },
+      { id: 'Large', label: 'LARGE', desc: 'Crossovers, mid SUVs, single-cab' },
+      { id: 'Extra-Large', label: 'EXTRA-LARGE', desc: 'Large SUVs, vans, double-cab' }
+    ];
+
+    const DEFAULT_CARWASH_SERVICES = [
+      {
+        id: 'cw-vacuum-only',
+        name: 'VACUUM ONLY',
+        description: 'Full interior vacuum',
+        icon: 'fa-wind',
+        prices: { Small: 50, Medium: 60, Large: 70, 'Extra-Large': 80 }
+      },
+      {
+        id: 'cw-interior',
+        name: 'INTERIOR',
+        description: 'Vacuum, dash clean & panels',
+        icon: 'fa-broom',
+        prices: { Small: 60, Medium: 70, Large: 80, 'Extra-Large': 90 }
+      },
+      {
+        id: 'cw-wash-n-go',
+        name: "WASH 'N GO",
+        description: 'Exterior wash',
+        icon: 'fa-car-side',
+        prices: { Small: 70, Medium: 80, Large: 90, 'Extra-Large': 100 }
+      },
+      {
+        id: 'cw-express',
+        name: 'EXPRESS',
+        description: "Wash 'n dry",
+        icon: 'fa-gauge-high',
+        prices: { Small: 80, Medium: 90, Large: 100, 'Extra-Large': 110 }
+      },
+      {
+        id: 'cw-lyncs-deluxe',
+        name: 'LYNCS DELUXE',
+        description: 'Wash & dry, interior vacuum, window clean, dash wipe, air freshener, tire shine',
+        icon: 'fa-gem',
+        prices: { Small: 110, Medium: 120, Large: 140, 'Extra-Large': 160 }
+      }
+    ];
+
+    /**
+     * Default Carpet Cleaning Services Catalog (from Lyncs price sheet)
+     */
+    const CARPET_SIZES = [
+      { id: 'Small', label: 'SMALL', dimensions: '120 CM x 180 CM' },
+      { id: 'Medium/Standard', label: 'MEDIUM / STANDARD', dimensions: '160 CM x 230 CM' },
+      { id: 'Large', label: 'LARGE', dimensions: '200 CM x 290 CM' }
+    ];
+
+    const DEFAULT_CARPET_SERVICES = [
+      {
+        id: 'carpet-lightly-soiled',
+        name: 'Lightly soiled',
+        description: 'Standard deep wash & freshen for lightly soiled carpets',
+        icon: 'fa-sparkles',
+        prices: { Small: 100, 'Medium/Standard': 150, Large: 200 }
+      },
+      {
+        id: 'carpet-heavily-soiled',
+        name: 'Heavily soiled',
+        description: 'Intensive stain treatment & deep extraction wash',
+        icon: 'fa-spray-can-sparkles',
+        prices: { Small: 150, 'Medium/Standard': 200, Large: 250 }
+      }
+    ];
+
+    /**
+     * Default Beverage Catalog (All 17 Beverages)
      */
     const DEFAULT_CATALOG = [
       {
@@ -622,9 +1012,9 @@
         icon: 'fa-bolt'
       },
       {
-        id: 'powerade-500',
-        name: 'Powerade 500ml',
-        shortName: 'Powerade 500ml',
+        id: 'powerade-500-mountain-blast',
+        name: 'Powerade 500ml - Mountain blast',
+        shortName: 'Powerade Mountain Blast',
         pack: '500ml Sports Drink',
         price: 18.00,
         category: 'Energy',
@@ -704,25 +1094,120 @@
         border: 'border-cyan-200',
         badgeText: 'text-cyan-700',
         icon: 'fa-droplet'
+      },
+      {
+        id: 'redbull-250',
+        name: 'Redbull 250ml',
+        shortName: 'Redbull 250ml',
+        pack: '250ml Energy Can',
+        price: 25.00,
+        category: 'Energy',
+        stock: 24,
+        accent: 'bg-indigo-600',
+        softBg: 'bg-indigo-50',
+        border: 'border-indigo-200',
+        badgeText: 'text-indigo-700',
+        icon: 'fa-bolt'
+      },
+      {
+        id: 'score-500',
+        name: 'Score 500ml',
+        shortName: 'Score 500ml',
+        pack: '500ml Energy Can',
+        price: 12.00,
+        category: 'Energy',
+        stock: 36,
+        accent: 'bg-red-700',
+        softBg: 'bg-red-50',
+        border: 'border-red-200',
+        badgeText: 'text-red-800',
+        icon: 'fa-bolt'
+      },
+      {
+        id: 'reboost-500',
+        name: 'Reboost 500ml',
+        shortName: 'Reboost 500ml',
+        pack: '500ml Energy Can',
+        price: 10.00,
+        category: 'Energy',
+        stock: 36,
+        accent: 'bg-emerald-600',
+        softBg: 'bg-emerald-50',
+        border: 'border-emerald-200',
+        badgeText: 'text-emerald-700',
+        icon: 'fa-bolt'
+      },
+      {
+        id: 'pepsi-300',
+        name: 'Pepsi 300ml',
+        shortName: 'Pepsi 300ml',
+        pack: '300ml Soda',
+        price: 12.00,
+        category: 'Soda',
+        stock: 36,
+        accent: 'bg-blue-700',
+        softBg: 'bg-blue-50',
+        border: 'border-blue-200',
+        badgeText: 'text-blue-800',
+        icon: 'fa-bottle-droplet'
+      },
+      {
+        id: 'aquelle-sparkling',
+        name: 'Aquelle Sparkling water',
+        shortName: 'Aquelle Sparkling',
+        pack: 'Sparkling Water',
+        price: 10.00,
+        category: 'Water',
+        stock: 36,
+        accent: 'bg-teal-500',
+        softBg: 'bg-teal-50',
+        border: 'border-teal-200',
+        badgeText: 'text-teal-700',
+        icon: 'fa-droplet'
+      },
+      {
+        id: 'powerade-500-jagged-ice',
+        name: 'Powerade 500ml - Jagged Ice',
+        shortName: 'Powerade Jagged Ice',
+        pack: '500ml Sports Drink',
+        price: 18.00,
+        category: 'Energy',
+        stock: 30,
+        accent: 'bg-cyan-500',
+        softBg: 'bg-cyan-50',
+        border: 'border-cyan-200',
+        badgeText: 'text-cyan-700',
+        icon: 'fa-bolt'
       }
     ];
 
     // LocalStorage Keys
     const STORAGE_KEYS = {
-      CATALOG: 'lyncs_pos_catalog_v1',
-      SALES: 'lyncs_pos_sales_v1',
-      RECEIPT_SEQ: 'lyncs_pos_receipt_seq_v1',
-      GDRIVE_CLIENT_ID: 'lyncs_pos_gdrive_client_id_v1'
+      CATALOG: 'lyncs_pos_catalog_v4',
+      CARWASH: 'lyncs_pos_carwash_v2',
+      CARPET: 'lyncs_pos_carpet_v1',
+      SALES: 'lyncs_pos_sales_v2',
+      RECEIPT_SEQ: 'lyncs_pos_receipt_seq_v2',
+      GDRIVE_CLIENT_ID: 'lyncs_pos_gdrive_client_id_v1',
+      INVOICE_LOGO: 'lyncs_pos_invoice_logo_v1'
     };
 
-    // Application State
+    // Global Application State
     let catalog = [];
-    let cart = []; // [{ id, qty }]
+    let carWashServices = [];
+    let carpetServices = [];
+    let cart = [];
     let salesHistory = [];
     let receiptSequence = 1001;
     let activeCategory = 'ALL';
+    let selectedVehicleSize = 'Small';
+    let selectedCarpetSize = 'Small';
     let currentCheckoutMethod = 'Cash';
+    let tipAmount = 0;
     let lastCompletedSale = null;
+    let selectedInvoiceReceiptNo = null;
+    let carWashLineSeq = 1;
+    let carpetLineSeq = 1;
 
     /**
      * Format a number as South African Rand (ZAR), e.g. R12.50
@@ -740,13 +1225,31 @@
         const savedCatalog = localStorage.getItem(STORAGE_KEYS.CATALOG);
         if (savedCatalog) {
           const parsed = JSON.parse(savedCatalog);
-          if (Array.isArray(parsed) && parsed.length === DEFAULT_CATALOG.length) {
-            catalog = parsed;
-          } else {
-            catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
-          }
+          catalog = (Array.isArray(parsed) && parsed.length === DEFAULT_CATALOG.length)
+            ? parsed
+            : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
         } else {
           catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        }
+
+        const savedCarWash = localStorage.getItem(STORAGE_KEYS.CARWASH);
+        if (savedCarWash) {
+          const parsedCw = JSON.parse(savedCarWash);
+          carWashServices = (Array.isArray(parsedCw) && parsedCw.length === DEFAULT_CARWASH_SERVICES.length)
+            ? parsedCw
+            : JSON.parse(JSON.stringify(DEFAULT_CARWASH_SERVICES));
+        } else {
+          carWashServices = JSON.parse(JSON.stringify(DEFAULT_CARWASH_SERVICES));
+        }
+
+        const savedCarpet = localStorage.getItem(STORAGE_KEYS.CARPET);
+        if (savedCarpet) {
+          const parsedCp = JSON.parse(savedCarpet);
+          carpetServices = (Array.isArray(parsedCp) && parsedCp.length === DEFAULT_CARPET_SERVICES.length)
+            ? parsedCp
+            : JSON.parse(JSON.stringify(DEFAULT_CARPET_SERVICES));
+        } else {
+          carpetServices = JSON.parse(JSON.stringify(DEFAULT_CARPET_SERVICES));
         }
 
         const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
@@ -761,16 +1264,69 @@
       } catch (err) {
         console.error('Error loading localStorage state:', err);
         catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        carWashServices = JSON.parse(JSON.stringify(DEFAULT_CARWASH_SERVICES));
+        carpetServices = JSON.parse(JSON.stringify(DEFAULT_CARPET_SERVICES));
         salesHistory = [];
       }
     }
 
     /**
-     * Persist catalog, sales, and receipt sequence to localStorage
+     * Get the saved invoice logo Data URL or fall back to the local filename
      */
+    function getInvoiceLogoSrc() {
+      try {
+        return localStorage.getItem(STORAGE_KEYS.INVOICE_LOGO) || 'Update Black to Dark Grey (Logo) (2).jpg';
+      } catch (e) {
+        return 'Update Black to Dark Grey (Logo) (2).jpg';
+      }
+    }
+
+    /**
+     * Upload and embed an exact logo image into localStorage so it renders in preview & print
+     */
+    function handleInvoiceLogoUpload(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.INVOICE_LOGO, ev.target.result);
+          updateInvoiceLogoUI();
+          renderInvoicePreview();
+          showToast('Invoice logo saved!', 'success');
+        } catch (err) {
+          showToast('Logo image is too large to save in browser storage', 'warn');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSavedInvoiceLogo() {
+      localStorage.removeItem(STORAGE_KEYS.INVOICE_LOGO);
+      updateInvoiceLogoUI();
+      renderInvoicePreview();
+      showToast('Reverted to default logo file', 'info');
+    }
+
+    function updateInvoiceLogoUI() {
+      const statusEl = document.getElementById('inv-logo-status');
+      const clearBtn = document.getElementById('btn-clear-logo');
+      const hasSaved = !!localStorage.getItem(STORAGE_KEYS.INVOICE_LOGO);
+      if (statusEl) {
+        statusEl.textContent = hasSaved
+          ? 'Custom logo embedded and ready for printing.'
+          : 'Upload your logo file once to embed it permanently in invoices.';
+      }
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !hasSaved);
+      }
+    }
+
     function saveCatalog() {
       try {
         localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(catalog));
+        localStorage.setItem(STORAGE_KEYS.CARWASH, JSON.stringify(carWashServices));
+        localStorage.setItem(STORAGE_KEYS.CARPET, JSON.stringify(carpetServices));
       } catch (e) {
         console.error('Failed saving catalog:', e);
       }
@@ -785,13 +1341,17 @@
       }
     }
 
-    /**
-     * Show non-intrusive toast feedback
-     */
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const toast = document.createElement('div');
-      const bgClass = type === 'success' ? 'bg-emerald-700' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-900';
+      const bgClass = type === 'success'
+        ? 'bg-emerald-700'
+        : type === 'error'
+          ? 'bg-rose-600'
+          : type === 'warn'
+            ? 'bg-amber-600'
+            : 'bg-slate-900';
       toast.className = `${bgClass} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-200 opacity-0 translate-y-2`;
       toast.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${message}</span>`;
       container.appendChild(toast);
@@ -803,26 +1363,281 @@
       setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 220);
-      }, 2200);
+      }, 2400);
+    }
+
+    function updateClock() {
+      const el = document.getElementById('live-clock');
+      if (!el) return;
+      const now = new Date();
+      const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+      el.textContent = now.toLocaleDateString('en-ZA', options);
+    }
+
+    function handleItemCarRegInput(cartKey, inputEl) {
+      const entry = cart.find(c => c.key === cartKey);
+      if (!entry) return;
+      const upper = inputEl.value.toUpperCase();
+      inputEl.value = upper;
+      entry.carRegistration = upper;
+
+      const regError = document.getElementById(`reg-err-${cartKey}`);
+      if (upper.trim()) {
+        if (regError) regError.classList.add('hidden');
+        inputEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/30');
+        inputEl.classList.add('border-amber-400');
+      }
+    }
+
+    function selectVehicleSize(sizeId) {
+      selectedVehicleSize = sizeId;
+      renderCarWashSection();
     }
 
     /**
-     * Update live clock in header
+     * Render Vehicle Size Selector & Car Wash Service Tiles
      */
-    function updateClock() {
-      const now = new Date();
-      const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
-      document.getElementById('live-clock').textContent = now.toLocaleDateString('en-ZA', options);
+    function renderCarWashSection() {
+      const sizeBar = document.getElementById('vehicle-size-selector');
+      const cwGrid = document.getElementById('carwash-services-grid');
+      if (!sizeBar || !cwGrid) return;
+
+      sizeBar.innerHTML = VEHICLE_SIZES.map(sz => {
+        const isActive = sz.id === selectedVehicleSize;
+        return `
+          <button
+            type="button"
+            onclick="selectVehicleSize('${sz.id}')"
+            class="flex-1 min-w-[130px] p-2.5 rounded-xl border text-left transition active:scale-[0.98] ${
+              isActive
+                ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
+                : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+            }"
+          >
+            <div class="text-xs font-black tracking-wide">${sz.label}</div>
+            <div class="text-[10px] leading-tight mt-0.5 ${isActive ? 'text-slate-900/80 font-semibold' : 'text-slate-400'}">${sz.desc}</div>
+          </button>
+        `;
+      }).join('');
+
+      cwGrid.innerHTML = carWashServices.map(srv => {
+        const activePrice = srv.prices[selectedVehicleSize] || 0;
+        const inCartCount = cart
+          .filter(c => c.type === 'carwash' && c.id === srv.id)
+          .reduce((sum, c) => sum + c.qty, 0);
+
+        return `
+          <div class="flex flex-col justify-between bg-slate-800/90 border ${inCartCount > 0 ? 'border-amber-400 ring-2 ring-amber-400/25' : 'border-slate-700'} rounded-2xl p-3.5 transition">
+            <button
+              type="button"
+              onclick="addCarWashToCart('${srv.id}', '${selectedVehicleSize}')"
+              class="text-left group w-full active:scale-[0.98] transition"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid ${srv.icon}"></i>
+                  </span>
+                  <div>
+                    <h3 class="text-sm font-black text-white tracking-wide group-hover:text-amber-300 transition">${srv.name}</h3>
+                    <p class="text-[11px] text-slate-400 leading-snug mt-0.5 line-clamp-2">${srv.description}</p>
+                  </div>
+                </div>
+                ${inCartCount > 0
+                  ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black shrink-0">${inCartCount}</span>`
+                  : ''
+                }
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-700/80 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">${selectedVehicleSize}</span>
+                  <p class="text-lg font-black text-white leading-none mt-0.5">${formatZAR(activePrice)}</p>
+                </div>
+                <span class="px-2.5 py-1.5 rounded-xl bg-amber-400 group-hover:bg-amber-300 text-slate-950 text-xs font-black flex items-center gap-1 transition">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>Add</span>
+                </span>
+              </div>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Add an individual Car Wash service entry (requires Car Registration)
+     */
+    function addCarWashToCart(serviceId, sizeKey) {
+      const srv = carWashServices.find(s => s.id === serviceId);
+      if (!srv) return;
+
+      const uniqueKey = `cw_${carWashLineSeq++}`;
+      cart.push({
+        key: uniqueKey,
+        id: serviceId,
+        type: 'carwash',
+        size: sizeKey,
+        carRegistration: '',
+        customPrice: null,
+        qty: 1
+      });
+
+      renderCart();
+      renderCarWashSection();
+
+      requestAnimationFrame(() => {
+        const regInput = document.getElementById(`reg-input-${uniqueKey}`);
+        if (regInput) regInput.focus();
+      });
+    }
+
+    function selectCarpetSize(sizeId) {
+      selectedCarpetSize = sizeId;
+      renderCarpetSection();
+    }
+
+    function handleItemCustomerInput(cartKey, field, inputEl) {
+      const entry = cart.find(c => c.key === cartKey);
+      if (!entry) return;
+      entry[field] = inputEl.value;
+      const errId = field === 'customerName' ? `cname-err-${cartKey}` : `ccontact-err-${cartKey}`;
+      const errEl = document.getElementById(errId);
+      if (inputEl.value.trim()) {
+        if (errEl) errEl.classList.add('hidden');
+        inputEl.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/30');
+        inputEl.classList.add('border-teal-400');
+      }
+    }
+
+    /**
+     * Render Carpet Size Selector & Soil-Level Tiles
+     */
+    function renderCarpetSection() {
+      const sizeBar = document.getElementById('carpet-size-selector');
+      const cpGrid = document.getElementById('carpet-services-grid');
+      if (!sizeBar || !cpGrid) return;
+
+      sizeBar.innerHTML = CARPET_SIZES.map(sz => {
+        const isActive = sz.id === selectedCarpetSize;
+        return `
+          <button
+            type="button"
+            onclick="selectCarpetSize('${sz.id}')"
+            class="flex-1 min-w-[140px] p-2.5 rounded-xl border text-left transition active:scale-[0.98] ${
+              isActive
+                ? 'bg-teal-400 text-teal-950 border-teal-300 shadow-sm'
+                : 'bg-teal-900/70 text-teal-100 border-teal-700 hover:bg-teal-800'
+            }"
+          >
+            <div class="text-xs font-black tracking-wide">${sz.label}</div>
+            <div class="text-[10px] leading-tight mt-0.5 ${isActive ? 'text-teal-950/80 font-semibold' : 'text-teal-300'}">${sz.dimensions}</div>
+          </button>
+        `;
+      }).join('');
+
+      cpGrid.innerHTML = carpetServices.map(srv => {
+        const activePrice = srv.prices[selectedCarpetSize] || 0;
+        const inCartCount = cart
+          .filter(c => c.type === 'carpet' && c.id === srv.id)
+          .reduce((sum, c) => sum + c.qty, 0);
+
+        return `
+          <div class="flex flex-col justify-between bg-teal-900/80 border ${inCartCount > 0 ? 'border-teal-300 ring-2 ring-teal-300/25' : 'border-teal-700'} rounded-2xl p-4 transition">
+            <button
+              type="button"
+              onclick="addCarpetToCart('${srv.id}', '${selectedCarpetSize}')"
+              class="text-left group w-full active:scale-[0.98] transition"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-10 h-10 rounded-xl bg-teal-400/20 text-teal-300 border border-teal-400/30 flex items-center justify-center text-base shrink-0">
+                    <i class="fa-solid ${srv.icon}"></i>
+                  </span>
+                  <div>
+                    <h3 class="text-sm sm:text-base font-black text-white tracking-wide group-hover:text-teal-300 transition">${srv.name}</h3>
+                    <p class="text-[11px] text-teal-200/75 leading-snug mt-0.5">${srv.description}</p>
+                  </div>
+                </div>
+                ${inCartCount > 0
+                  ? `<span class="px-2.5 py-1 rounded-full bg-teal-400 text-teal-950 text-xs font-black shrink-0">${inCartCount} in cart</span>`
+                  : ''
+                }
+              </div>
+
+              <div class="mt-3 pt-3 border-t border-teal-700/80 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-teal-300">${selectedCarpetSize} Rate</span>
+                  <p class="text-xl sm:text-2xl font-black text-white leading-none mt-0.5">${formatZAR(activePrice)}</p>
+                </div>
+                <span class="px-3 py-2 rounded-xl bg-teal-400 group-hover:bg-teal-300 text-teal-950 text-xs font-black flex items-center gap-1.5 shadow-sm transition">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>Add Carpet</span>
+                </span>
+              </div>
+            </button>
+
+            <div class="grid grid-cols-3 gap-1.5 mt-3 pt-2.5 border-t border-teal-700/60">
+              ${CARPET_SIZES.map(sz => {
+                const isCur = sz.id === selectedCarpetSize;
+                return `
+                  <button
+                    type="button"
+                    onclick="addCarpetToCart('${srv.id}', '${sz.id}')"
+                    class="py-1.5 px-1 rounded-lg text-center transition active:scale-95 ${
+                      isCur
+                        ? 'bg-teal-400/25 border border-teal-300/60 text-teal-200'
+                        : 'bg-teal-950/80 hover:bg-teal-800 text-teal-100 border border-teal-700'
+                    }"
+                  >
+                    <div class="text-[9px] font-extrabold uppercase">${sz.id === 'Medium/Standard' ? 'Med' : sz.id}</div>
+                    <div class="text-[11px] font-black">R${srv.prices[sz.id]}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Add an individual Carpet Cleaning entry (requires Customer Name & Contact Details)
+     */
+    function addCarpetToCart(serviceId, sizeKey) {
+      const srv = carpetServices.find(s => s.id === serviceId);
+      if (!srv) return;
+
+      const uniqueKey = `cp_${carpetLineSeq++}`;
+      cart.push({
+        key: uniqueKey,
+        id: serviceId,
+        type: 'carpet',
+        size: sizeKey,
+        customerName: '',
+        customerContact: '',
+        customPrice: null,
+        qty: 1
+      });
+
+      renderCart();
+      renderCarpetSection();
+
+      requestAnimationFrame(() => {
+        const nameInput = document.getElementById(`cname-input-${uniqueKey}`);
+        if (nameInput) nameInput.focus();
+      });
     }
 
     /**
      * Navigation Tab Switcher
      */
     function switchTab(tabName) {
-      const tabs = ['register', 'history', 'inventory'];
+      const tabs = ['register', 'history', 'invoices', 'inventory'];
       tabs.forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
+        if (!view || !btn) return;
         if (t === tabName) {
           view.classList.remove('hidden');
           btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
@@ -835,96 +1650,58 @@
       });
 
       if (tabName === 'history') renderHistoryView();
+      if (tabName === 'invoices') renderInvoicesView();
       if (tabName === 'inventory') renderInventoryView();
-      if (tabName === 'register') renderProductGrid();
+      if (tabName === 'register') {
+        renderCarWashSection();
+        renderCarpetSection();
+        renderProductGrid();
+      }
     }
 
     /**
-     * Category Filter for Product Grid
+     * Handle flexible "Custom Amount" input per car service
      */
-    function setCategoryFilter(cat) {
-      activeCategory = cat;
-      document.querySelectorAll('.cat-pill').forEach(pill => {
-        if (pill.dataset.cat === cat) {
-          pill.className = 'cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition';
-        } else {
-          pill.className = 'cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition';
-        }
-      });
-      renderProductGrid();
+    function handleItemOtherAmountInput(cartKey, rawVal) {
+      const entry = cart.find(c => c.key === cartKey);
+      if (!entry) return;
+
+      if (rawVal === '' || rawVal === null) {
+        entry.customPrice = null;
+      } else {
+        const parsed = parseFloat(rawVal);
+        entry.customPrice = (!isNaN(parsed) && parsed >= 0) ? parsed : null;
+      }
+
+      const info = resolveCartEntryDetails(entry);
+      const priceDisplayEl = document.getElementById(`cw-line-price-${cartKey}`);
+      if (priceDisplayEl) {
+        priceDisplayEl.textContent = entry.qty > 1
+          ? `${formatZAR(info.lineTotal)} (${entry.qty} × ${formatZAR(info.unitPrice)})`
+          : formatZAR(info.lineTotal);
+      }
+
+      updateCartTotalsDisplay();
     }
 
     /**
-     * Render Touch-Friendly Beverage Tiles
+     * Add Beverage to Cart
      */
-    function renderProductGrid() {
-      const grid = document.getElementById('product-grid');
-      const filtered = activeCategory === 'ALL'
-        ? catalog
-        : catalog.filter(item => item.category === activeCategory);
-
-      grid.innerHTML = filtered.map(item => {
-        const cartEntry = cart.find(c => c.id === item.id);
-        const inCartQty = cartEntry ? cartEntry.qty : 0;
-        const isOutOfStock = item.stock <= 0;
-
-        return `
-          <button
-            type="button"
-            onclick="addToCart('${item.id}', this)"
-            class="group relative flex flex-col justify-between text-left bg-white rounded-3xl p-4 border-2 ${inCartQty > 0 ? 'border-blue-600 ring-2 ring-blue-600/15' : item.border} shadow-sm hover:shadow-md active:scale-[0.96] transition-all duration-150 select-none overflow-hidden min-h-[156px]"
-          >
-            <!-- Top Color Strip -->
-            <div class="absolute top-0 inset-x-0 h-2 ${item.accent}"></div>
-
-            <!-- Top Row: Icon Badge & In-Cart Pill -->
-            <div class="flex items-start justify-between gap-2 pt-1 w-full">
-              <div class="w-11 h-11 rounded-2xl ${item.softBg} ${item.badgeText} flex items-center justify-center text-lg shrink-0">
-                <i class="fa-solid ${item.icon}"></i>
-              </div>
-
-              <div class="flex flex-col items-end gap-1">
-                ${inCartQty > 0
-                  ? `<span class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-xs font-black shadow-sm">${inCartQty} in cart</span>`
-                  : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">${item.category}</span>`
-                }
-                <span class="text-[11px] font-bold ${isOutOfStock ? 'text-rose-600' : item.stock <= 5 ? 'text-amber-600' : 'text-slate-400'}">
-                  ${isOutOfStock ? '0 left' : `${item.stock} in stock`}
-                </span>
-              </div>
-            </div>
-
-            <!-- Middle: Exact Item Title -->
-            <div class="my-2.5">
-              <h3 class="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-2">
-                ${item.name}
-              </h3>
-            </div>
-
-            <!-- Bottom: Bold ZAR Price & Quick Add Indicator -->
-            <div class="flex items-center justify-between pt-2 border-t border-slate-100 w-full">
-              <span class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">${formatZAR(item.price)}</span>
-              <span class="w-8 h-8 rounded-xl ${item.softBg} ${item.badgeText} group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors">
-                <i class="fa-solid fa-plus text-xs"></i>
-              </span>
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    /**
-     * Add 1 unit of an item to the cart with tactile feedback
-     */
-    function addToCart(itemId, btnEl) {
+    function addToCart(itemId) {
       const product = catalog.find(p => p.id === itemId);
       if (!product) return;
 
-      const existing = cart.find(c => c.id === itemId);
+      const bevKey = `bev:${itemId}`;
+      const existing = cart.find(c => c.key === bevKey);
       if (existing) {
         existing.qty += 1;
       } else {
-        cart.push({ id: itemId, qty: 1 });
+        cart.push({
+          key: bevKey,
+          id: itemId,
+          type: 'beverage',
+          qty: 1
+        });
       }
 
       if (product.stock <= 0) {
@@ -936,10 +1713,10 @@
     }
 
     /**
-     * Update quantity of an item in cart
+     * Update quantity of any item (car wash or beverage) in cart
      */
-    function updateCartQty(itemId, delta) {
-      const idx = cart.findIndex(c => c.id === itemId);
+    function updateCartQty(cartKey, delta) {
+      const idx = cart.findIndex(c => c.key === cartKey);
       if (idx === -1) return;
 
       cart[idx].qty += delta;
@@ -949,17 +1726,61 @@
 
       cancelClearCart();
       renderCart();
+      renderCarWashSection();
+      renderCarpetSection();
       renderProductGrid();
     }
 
     /**
      * Remove line item from cart
      */
-    function removeFromCart(itemId) {
-      cart = cart.filter(c => c.id !== itemId);
+    function removeFromCart(cartKey) {
+      cart = cart.filter(c => c.key !== cartKey);
       cancelClearCart();
       renderCart();
+      renderCarWashSection();
+      renderCarpetSection();
       renderProductGrid();
+    }
+
+    /**
+     * Remove line item from cart
+     */
+    function removeFromCart(cartKey) {
+      cart = cart.filter(c => c.key !== cartKey);
+      cancelClearCart();
+      renderCart();
+      renderCarWashSection();
+      renderProductGrid();
+    }
+
+    /**
+     * Staff Tip Preset & Custom Input Handlers
+     */
+    function setTipAmount(amount) {
+      tipAmount = Math.max(0, Number(amount) || 0);
+      const customInput = document.getElementById('custom-tip-input');
+      if (customInput) customInput.value = '';
+      updateTipPresetUI();
+      updateCartTotalsDisplay();
+    }
+
+    function handleCustomTipInput(rawVal) {
+      const parsed = parseFloat(rawVal);
+      tipAmount = (!isNaN(parsed) && parsed >= 0) ? parsed : 0;
+      updateTipPresetUI(true);
+      updateCartTotalsDisplay();
+    }
+
+    function updateTipPresetUI(isCustom = false) {
+      document.querySelectorAll('.tip-preset-btn').forEach(btn => {
+        const presetVal = Number(btn.dataset.tip);
+        if (!isCustom && presetVal === tipAmount) {
+          btn.className = 'tip-preset-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition';
+        } else {
+          btn.className = 'tip-preset-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition';
+        }
+      });
     }
 
     /**
@@ -976,20 +1797,74 @@
 
     function confirmClearCart() {
       cart = [];
+      tipAmount = 0;
+      const customInput = document.getElementById('custom-tip-input');
+      if (customInput) customInput.value = '';
+      updateTipPresetUI();
       cancelClearCart();
       renderCart();
+      renderCarWashSection();
+      renderCarpetSection();
       renderProductGrid();
       showToast('Order cleared');
     }
 
     /**
-     * Calculate total ZAR value of current cart
+     * Resolve line item details for any cart entry
      */
-    function getCartTotal() {
-      return cart.reduce((sum, entry) => {
-        const product = catalog.find(p => p.id === entry.id);
-        return sum + (product ? product.price * entry.qty : 0);
-      }, 0);
+    function resolveCartEntryDetails(entry) {
+      if (entry.type === 'carwash') {
+        const srv = carWashServices.find(s => s.id === entry.id);
+        const defaultPrice = srv ? (srv.prices[entry.size] || 0) : 0;
+        const hasCustomPrice = typeof entry.customPrice === 'number' && !isNaN(entry.customPrice) && entry.customPrice >= 0;
+        const unitPrice = hasCustomPrice ? entry.customPrice : defaultPrice;
+        return {
+          title: srv ? `${srv.name} (${entry.size})` : 'Car Wash Service',
+          unitPrice,
+          defaultPrice,
+          hasCustomPrice,
+          lineTotal: unitPrice * entry.qty,
+          isCarWash: true,
+          isCarpet: false,
+          size: entry.size
+        };
+      } else if (entry.type === 'carpet') {
+        const srv = carpetServices.find(s => s.id === entry.id);
+        const defaultPrice = srv ? (srv.prices[entry.size] || 0) : 0;
+        const hasCustomPrice = typeof entry.customPrice === 'number' && !isNaN(entry.customPrice) && entry.customPrice >= 0;
+        const unitPrice = hasCustomPrice ? entry.customPrice : defaultPrice;
+        return {
+          title: srv ? `Carpet - ${srv.name} (${entry.size})` : 'Carpet Cleaning',
+          unitPrice,
+          defaultPrice,
+          hasCustomPrice,
+          lineTotal: unitPrice * entry.qty,
+          isCarWash: false,
+          isCarpet: true,
+          size: entry.size
+        };
+      } else {
+        const prod = catalog.find(p => p.id === entry.id);
+        const unitPrice = prod ? prod.price : 0;
+        return {
+          title: prod ? prod.name : 'Beverage',
+          unitPrice,
+          defaultPrice: unitPrice,
+          hasCustomPrice: false,
+          lineTotal: unitPrice * entry.qty,
+          isCarWash: false,
+          isCarpet: false,
+          size: null
+        };
+      }
+    }
+
+    function getCartSubtotal() {
+      return cart.reduce((sum, entry) => sum + resolveCartEntryDetails(entry).lineTotal, 0);
+    }
+
+    function getCartGrandTotal() {
+      return getCartSubtotal() + tipAmount;
     }
 
     function getCartTotalUnits() {
@@ -997,67 +1872,249 @@
     }
 
     /**
-     * Render Live Order Cart Panel
+     * Update Cart Summary Totals & Checkout Button States without re-rendering inputs
      */
-    function renderCart() {
-      const container = document.getElementById('cart-items-container');
+    function updateCartTotalsDisplay() {
       const countLabel = document.getElementById('cart-item-count-label');
       const subtotalEl = document.getElementById('cart-subtotal');
+      const tipLineEl = document.getElementById('cart-tip-line');
+      const tipBadgeEl = document.getElementById('tip-badge-display');
       const totalEl = document.getElementById('cart-total');
       const btnClear = document.getElementById('btn-clear-cart');
       const btnCash = document.getElementById('btn-pay-cash');
       const btnCard = document.getElementById('btn-pay-card');
 
       const totalUnits = getCartTotalUnits();
-      const totalAmount = getCartTotal();
+      const subtotal = getCartSubtotal();
+      const grandTotal = getCartGrandTotal();
 
-      countLabel.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} in cart`;
-      subtotalEl.textContent = formatZAR(totalAmount);
-      totalEl.textContent = formatZAR(totalAmount);
+      if (countLabel) countLabel.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'} in cart`;
+      if (subtotalEl) subtotalEl.textContent = formatZAR(subtotal);
+      if (tipLineEl) tipLineEl.textContent = formatZAR(tipAmount);
+      if (tipBadgeEl) tipBadgeEl.textContent = formatZAR(tipAmount);
+      if (totalEl) totalEl.textContent = formatZAR(grandTotal);
 
       const isEmpty = cart.length === 0;
-      btnClear.disabled = isEmpty;
-      btnCash.disabled = isEmpty;
-      btnCard.disabled = isEmpty;
+      if (btnClear) btnClear.disabled = isEmpty;
+      if (btnCash) btnCash.disabled = isEmpty;
+      if (btnCard) btnCard.disabled = isEmpty;
+    }
 
-      if (isEmpty) {
+    /**
+     * Render Live Order Cart Panel
+     */
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      updateCartTotalsDisplay();
+      if (!container) return;
+
+      if (cart.length === 0) {
         container.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 text-slate-400">
-            <div class="w-16 h-16 rounded-3xl bg-slate-100 flex items-center justify-center mb-3 text-slate-300 text-2xl">
-              <i class="fa-solid fa-basket-shopping"></i>
+          <div class="h-full flex flex-col items-center justify-center text-center py-8 px-4 text-slate-400">
+            <div class="w-14 h-14 rounded-3xl bg-slate-100 flex items-center justify-center mb-2.5 text-slate-300 text-2xl">
+              <i class="fa-solid fa-car-side"></i>
             </div>
-            <p class="text-sm font-bold text-slate-600">No beverages selected yet</p>
-            <p class="text-xs text-slate-400 mt-1 max-w-[220px]">Tap any drink tile on the left to start an order.</p>
+            <p class="text-sm font-bold text-slate-600">No services or drinks selected</p>
+            <p class="text-xs text-slate-400 mt-1 max-w-[230px]">Select a Car Wash service or tap any beverage on the left to begin.</p>
           </div>
         `;
         return;
       }
 
+      let carWashIndex = 0;
+      let carpetIndex = 0;
+
       container.innerHTML = cart.map(entry => {
-        const product = catalog.find(p => p.id === entry.id);
-        if (!product) return '';
-        const lineTotal = product.price * entry.qty;
+        const info = resolveCartEntryDetails(entry);
+
+        if (info.isCarpet) {
+          carpetIndex += 1;
+          const cnameVal = (entry.customerName || '').replace(/"/g, '&quot;');
+          const ccontactVal = (entry.customerContact || '').replace(/"/g, '&quot;');
+          const otherAmtVal = info.hasCustomPrice ? entry.customPrice : '';
+          const linePriceLabel = entry.qty > 1
+            ? `${formatZAR(info.lineTotal)} (${entry.qty} × ${formatZAR(info.unitPrice)})`
+            : formatZAR(info.lineTotal);
+          return `
+            <div class="p-3 rounded-2xl bg-teal-50/90 border-2 border-teal-300 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-teal-500 text-white text-[9px] font-black uppercase">Carpet #${carpetIndex}</span>
+                    <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight truncate">${info.title}</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1">
+                    <p id="cw-line-price-${entry.key}" class="text-xs font-black text-teal-800">${linePriceLabel}</p>
+                    <span class="text-[10px] font-semibold text-slate-500">(Standard: ${formatZAR(info.defaultPrice)})</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <div class="flex items-center bg-white border border-teal-300 rounded-xl p-0.5 shadow-2xs">
+                    <button type="button" onclick="updateCartQty('${entry.key}', -1)" class="w-7 h-7 rounded-lg hover:bg-teal-100 active:scale-95 text-slate-800 font-black flex items-center justify-center transition">
+                      <i class="fa-solid fa-minus text-[10px]"></i>
+                    </button>
+                    <span class="w-6 text-center text-xs font-black text-slate-900">${entry.qty}</span>
+                    <button type="button" onclick="updateCartQty('${entry.key}', 1)" class="w-7 h-7 rounded-lg hover:bg-teal-100 active:scale-95 text-slate-800 font-black flex items-center justify-center transition">
+                      <i class="fa-solid fa-plus text-[10px]"></i>
+                    </button>
+                  </div>
+                  <button type="button" onclick="removeFromCart('${entry.key}')" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Customer Name & Contact Details (Required) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label for="cname-input-${entry.key}" class="text-[10px] font-black uppercase tracking-wider text-teal-950 flex items-center justify-between">
+                    <span>Customer Name</span>
+                    <span class="text-rose-600">*</span>
+                  </label>
+                  <input type="text" id="cname-input-${entry.key}" value="${cnameVal}" oninput="handleItemCustomerInput('${entry.key}', 'customerName', this)" placeholder="Full name" class="w-full px-2.5 py-1.5 rounded-xl border-2 border-teal-400 bg-white focus:border-slate-900 focus:outline-none text-xs font-bold text-slate-900">
+                  <p id="cname-err-${entry.key}" class="hidden text-[10px] font-extrabold text-rose-600">Name required.</p>
+                </div>
+                <div class="space-y-1">
+                  <label for="ccontact-input-${entry.key}" class="text-[10px] font-black uppercase tracking-wider text-teal-950 flex items-center justify-between">
+                    <span>Contact Details</span>
+                    <span class="text-rose-600">*</span>
+                  </label>
+                  <input type="text" id="ccontact-input-${entry.key}" value="${ccontactVal}" oninput="handleItemCustomerInput('${entry.key}', 'customerContact', this)" placeholder="Phone / Email" class="w-full px-2.5 py-1.5 rounded-xl border-2 border-teal-400 bg-white focus:border-slate-900 focus:outline-none text-xs font-bold text-slate-900">
+                  <p id="ccontact-err-${entry.key}" class="hidden text-[10px] font-extrabold text-rose-600">Contact required.</p>
+                </div>
+              </div>
+
+              <!-- Custom Amount -->
+              <div class="space-y-1 pt-1 border-t border-teal-200/80">
+                <div class="flex items-center justify-between">
+                  <label for="other-amt-${entry.key}" class="text-[10px] font-black uppercase tracking-wider text-teal-950">Custom Amount</label>
+                  <span class="text-[10px] font-semibold text-slate-500">Optional custom ZAR</span>
+                </div>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-500">R</span>
+                  <input type="number" id="other-amt-${entry.key}" value="${otherAmtVal}" min="0" step="0.50" oninput="handleItemOtherAmountInput('${entry.key}', this.value)" placeholder="${info.defaultPrice.toFixed(2)}" class="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-teal-300 bg-white focus:border-slate-900 focus:outline-none text-sm font-extrabold text-slate-900">
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (info.isCarWash) {
+          carWashIndex += 1;
+          const regVal = (entry.carRegistration || '').replace(/"/g, '&quot;');
+          const otherAmtVal = info.hasCustomPrice ? entry.customPrice : '';
+          const linePriceLabel = entry.qty > 1
+            ? `${formatZAR(info.lineTotal)} (${entry.qty} × ${formatZAR(info.unitPrice)})`
+            : formatZAR(info.lineTotal);
+          return `
+            <div class="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-300 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-black uppercase">Car #${carWashIndex}</span>
+                    <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight truncate">${info.title}</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1">
+                    <p id="cw-line-price-${entry.key}" class="text-xs font-black text-amber-800">${linePriceLabel}</p>
+                    <span class="text-[10px] font-semibold text-slate-500">(Standard: ${formatZAR(info.defaultPrice)})</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <!-- Service Quantity Counter (- / +) for same vehicle -->
+                  <div class="flex items-center bg-white border border-amber-300 rounded-xl p-0.5 shadow-2xs">
+                    <button type="button" onclick="updateCartQty('${entry.key}', -1)" aria-label="Decrease service quantity" class="w-7 h-7 rounded-lg hover:bg-amber-100 active:scale-95 text-slate-800 font-black flex items-center justify-center transition">
+                      <i class="fa-solid fa-minus text-[10px]"></i>
+                    </button>
+                    <span class="w-6 text-center text-xs font-black text-slate-900">${entry.qty}</span>
+                    <button type="button" onclick="updateCartQty('${entry.key}', 1)" aria-label="Increase service quantity" class="w-7 h-7 rounded-lg hover:bg-amber-100 active:scale-95 text-slate-800 font-black flex items-center justify-center transition">
+                      <i class="fa-solid fa-plus text-[10px]"></i>
+                    </button>
+                  </div>
+
+                  <button type="button" onclick="addCarWashToCart('${entry.id}', '${entry.size}')" title="Add another vehicle with this wash" class="px-2 h-8 rounded-xl bg-amber-200/80 hover:bg-amber-300 active:scale-95 text-amber-950 text-[11px] font-extrabold flex items-center gap-1 transition">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                    <span>Car</span>
+                  </button>
+                  <button type="button" onclick="removeFromCart('${entry.key}')" aria-label="Remove car wash service" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Mandatory Per-Service Car Registration Field -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <label for="reg-input-${entry.key}" class="text-[10px] font-black uppercase tracking-wider text-amber-950 flex items-center gap-1">
+                    <i class="fa-solid fa-id-card text-amber-600"></i>
+                    <span>Car Registration / Plate</span>
+                  </label>
+                  <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-black uppercase tracking-wider">* Required</span>
+                </div>
+                <div class="relative">
+                  <span class="absolute left-2.5 top-1/2 -translate-y-1/2 px-1 py-0.5 rounded bg-blue-800 text-white text-[9px] font-black tracking-wider">ZA</span>
+                  <input
+                    type="text"
+                    id="reg-input-${entry.key}"
+                    value="${regVal}"
+                    maxlength="16"
+                    oninput="handleItemCarRegInput('${entry.key}', this)"
+                    placeholder="e.g. CA 123-456"
+                    class="w-full pl-9 pr-2.5 py-2 rounded-xl border-2 border-amber-400 bg-white focus:border-slate-900 focus:outline-none text-sm font-black uppercase tracking-widest text-slate-900 placeholder:font-semibold placeholder:tracking-normal placeholder:text-slate-400"
+                  >
+                </div>
+                <p id="reg-err-${entry.key}" class="hidden text-[11px] font-extrabold text-rose-600 flex items-center gap-1">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <span>Plate number required for this service.</span>
+                </p>
+              </div>
+
+              <!-- Flexible "Custom Amount" Field per Car Service -->
+              <div class="space-y-1 pt-1 border-t border-amber-200/80">
+                <div class="flex items-center justify-between">
+                  <label for="other-amt-${entry.key}" class="text-[10px] font-black uppercase tracking-wider text-amber-950 flex items-center gap-1">
+                    <i class="fa-solid fa-pen-to-square text-amber-700"></i>
+                    <span>Custom Amount</span>
+                  </label>
+                  <span class="text-[10px] font-semibold text-slate-500">Optional custom ZAR</span>
+                </div>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-500">R</span>
+                  <input
+                    type="number"
+                    id="other-amt-${entry.key}"
+                    value="${otherAmtVal}"
+                    min="0"
+                    step="0.50"
+                    oninput="handleItemOtherAmountInput('${entry.key}', this.value)"
+                    placeholder="${info.defaultPrice.toFixed(2)}"
+                    class="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-amber-300 bg-white focus:border-slate-900 focus:outline-none text-sm font-extrabold text-slate-900 placeholder:font-medium placeholder:text-slate-400"
+                  >
+                </div>
+              </div>
+            </div>
+          `;
+        }
 
         return `
-          <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80">
             <div class="min-w-0 flex-1">
-              <p class="text-sm font-extrabold text-slate-900 leading-tight truncate">${product.name}</p>
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight truncate">${info.title}</p>
               <div class="flex items-center gap-2 mt-1">
-                <span class="text-xs font-semibold text-slate-500">${formatZAR(product.price)} each</span>
-                <span class="text-xs font-black text-blue-700">${formatZAR(lineTotal)}</span>
+                <span class="text-xs font-semibold text-slate-500">${formatZAR(info.unitPrice)} each</span>
+                <span class="text-xs font-black text-blue-700">${formatZAR(info.lineTotal)}</span>
               </div>
             </div>
 
-            <!-- Touch-Friendly Stepper & Remove -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="updateCartQty('${product.id}', -1)" aria-label="Decrease quantity" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-black flex items-center justify-center shadow-xs transition">
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="updateCartQty('${entry.key}', -1)" aria-label="Decrease quantity" class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-black flex items-center justify-center shadow-xs transition">
                 <i class="fa-solid fa-minus text-xs"></i>
               </button>
-              <span class="w-7 text-center text-sm font-black text-slate-900">${entry.qty}</span>
-              <button type="button" onclick="updateCartQty('${product.id}', 1)" aria-label="Increase quantity" class="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-black flex items-center justify-center shadow-xs transition">
+              <span class="w-6 text-center text-xs sm:text-sm font-black text-slate-900">${entry.qty}</span>
+              <button type="button" onclick="updateCartQty('${entry.key}', 1)" aria-label="Increase quantity" class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-800 font-black flex items-center justify-center shadow-xs transition">
                 <i class="fa-solid fa-plus text-xs"></i>
               </button>
-              <button type="button" onclick="removeFromCart('${product.id}')" aria-label="Remove item" class="w-10 h-10 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center ml-0.5 transition">
+              <button type="button" onclick="removeFromCart('${entry.key}')" aria-label="Remove item" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 flex items-center justify-center ml-0.5 transition">
                 <i class="fa-solid fa-xmark text-sm"></i>
               </button>
             </div>
@@ -1067,15 +2124,94 @@
     }
 
     /**
+     * Validate Mandatory Car Registration for EVERY Car Wash service in Cart
+     */
+    function validateOrderBeforeCheckout() {
+      if (cart.length === 0) return false;
+
+      let firstInvalidInput = null;
+      let missingCount = 0;
+
+      cart.forEach(entry => {
+        if (entry.type === 'carwash') {
+          const cleanReg = (entry.carRegistration || '').trim();
+          const regInput = document.getElementById(`reg-input-${entry.key}`);
+          const regError = document.getElementById(`reg-err-${entry.key}`);
+
+          if (!cleanReg) {
+            missingCount += 1;
+            if (regError) regError.classList.remove('hidden');
+            if (regInput) {
+              regInput.classList.remove('border-amber-400');
+              regInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/30');
+              if (!firstInvalidInput) firstInvalidInput = regInput;
+            }
+          }
+        } else if (entry.type === 'carpet') {
+          const cleanName = (entry.customerName || '').trim();
+          const cleanContact = (entry.customerContact || '').trim();
+          if (!cleanName) {
+            missingCount += 1;
+            const errEl = document.getElementById(`cname-err-${entry.key}`);
+            const inpEl = document.getElementById(`cname-input-${entry.key}`);
+            if (errEl) errEl.classList.remove('hidden');
+            if (inpEl) {
+              inpEl.classList.remove('border-teal-400');
+              inpEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/30');
+              if (!firstInvalidInput) firstInvalidInput = inpEl;
+            }
+          }
+          if (!cleanContact) {
+            missingCount += 1;
+            const errEl = document.getElementById(`ccontact-err-${entry.key}`);
+            const inpEl = document.getElementById(`ccontact-input-${entry.key}`);
+            if (errEl) errEl.classList.remove('hidden');
+            if (inpEl) {
+              inpEl.classList.remove('border-teal-400');
+              inpEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/30');
+              if (!firstInvalidInput) firstInvalidInput = inpEl;
+            }
+          }
+        }
+      });
+
+      if (missingCount > 0) {
+        if (firstInvalidInput) firstInvalidInput.focus();
+        showToast('Please complete all required vehicle registration and carpet customer fields before checkout', 'error');
+        return false;
+      }
+
+      return true;
+    }
+
+    /**
      * Checkout Modal Controls
      */
     function openCheckoutModal(method) {
-      if (cart.length === 0) return;
-      const total = getCartTotal();
+      if (!validateOrderBeforeCheckout()) return;
+
+      const subtotal = getCartSubtotal();
+      const total = getCartGrandTotal();
       const units = getCartTotalUnits();
+      const plates = cart
+        .filter(c => c.type === 'carwash' && (c.carRegistration || '').trim())
+        .map(c => c.carRegistration.trim().toUpperCase());
 
       document.getElementById('modal-total-due').textContent = formatZAR(total);
-      document.getElementById('modal-order-summary').textContent = `${units} ${units === 1 ? 'beverage' : 'beverages'}`;
+      document.getElementById('modal-order-summary').textContent = `${units} ${units === 1 ? 'item' : 'items'}`;
+      document.getElementById('modal-breakdown-line').textContent = `Items: ${formatZAR(subtotal)} • Tip: ${formatZAR(tipAmount)}`;
+
+      const regBadgesContainer = document.getElementById('modal-car-reg-badges');
+      if (plates.length > 0) {
+        regBadgesContainer.innerHTML = plates.map(plate => `
+          <span class="px-2 py-0.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 font-black tracking-wider uppercase">${plate}</span>
+        `).join('');
+        regBadgesContainer.classList.remove('hidden');
+      } else {
+        regBadgesContainer.innerHTML = '';
+        regBadgesContainer.classList.add('hidden');
+      }
+
       document.getElementById('cash-tendered-input').value = '';
 
       switchCheckoutMethod(method);
@@ -1121,7 +2257,7 @@
     }
 
     function setExactCash() {
-      const total = getCartTotal();
+      const total = getCartGrandTotal();
       document.getElementById('cash-tendered-input').value = total.toFixed(2);
       updateChangeCalculation();
     }
@@ -1133,7 +2269,7 @@
 
     function updateChangeCalculation() {
       if (currentCheckoutMethod !== 'Cash') return;
-      const total = getCartTotal();
+      const total = getCartGrandTotal();
       const inputVal = parseFloat(document.getElementById('cash-tendered-input').value);
       const tendered = isNaN(inputVal) ? 0 : inputVal;
       const change = tendered - total;
@@ -1164,9 +2300,11 @@
      * Finalize and Persist Sale
      */
     function completeSale() {
-      if (cart.length === 0) return;
+      if (!validateOrderBeforeCheckout()) return;
 
-      const total = getCartTotal();
+      const subtotal = getCartSubtotal();
+      const tip = tipAmount;
+      const total = getCartGrandTotal();
       let tendered = total;
       let change = 0;
 
@@ -1180,29 +2318,46 @@
         change = Math.max(0, tendered - total);
       }
 
-      // Build line items snapshot and deduct stock
+      // Build line items snapshot (with per-item carRegistration) and deduct stock for beverages only
       const saleItems = cart.map(entry => {
-        const product = catalog.find(p => p.id === entry.id);
-        if (product) {
-          product.stock = Math.max(0, product.stock - entry.qty);
+        const info = resolveCartEntryDetails(entry);
+        const itemReg = entry.type === 'carwash' ? (entry.carRegistration || '').trim().toUpperCase() : null;
+        if (entry.type === 'beverage') {
+          const product = catalog.find(p => p.id === entry.id);
+          if (product) {
+            product.stock = Math.max(0, product.stock - entry.qty);
+          }
         }
         return {
-          id: entry.id,
-          name: product ? product.name : 'Unknown Beverage',
-          unitPrice: product ? product.price : 0,
+          id: entry.type === 'carwash' ? `cw:${entry.id}:${entry.size}` : entry.type === 'carpet' ? `cp:${entry.id}:${entry.size}` : entry.key,
+          baseId: entry.id,
+          type: entry.type,
+          size: entry.size || null,
+          carRegistration: itemReg,
+          customerName: entry.type === 'carpet' ? (entry.customerName || '').trim() : null,
+          customerContact: entry.type === 'carpet' ? (entry.customerContact || '').trim() : null,
+          name: info.title,
+          unitPrice: info.unitPrice,
           qty: entry.qty,
-          lineTotal: (product ? product.price : 0) * entry.qty
+          lineTotal: info.lineTotal
         };
       });
+
+      const allPlates = saleItems
+        .filter(i => i.carRegistration)
+        .map(i => i.carRegistration);
 
       const now = new Date();
       const saleRecord = {
         receiptNo: `LCW-${receiptSequence++}`,
         timestamp: now.toISOString(),
         dateKey: now.toISOString().slice(0, 10),
+        carRegistration: allPlates.length > 0 ? allPlates.join(', ') : null,
         method: currentCheckoutMethod === 'Card' ? 'Card (Capitec Speedpoint)' : 'Cash',
         methodShort: currentCheckoutMethod,
         items: saleItems,
+        subtotal: subtotal,
+        tip: tip,
         total: total,
         tendered: tendered,
         change: change
@@ -1214,10 +2369,17 @@
       saveCatalog();
       saveSales();
 
-      // Clear cart and close checkout modal
+      // Reset order state
       cart = [];
+      tipAmount = 0;
+      const customTipInput = document.getElementById('custom-tip-input');
+      if (customTipInput) customTipInput.value = '';
+      updateTipPresetUI();
+
       closeCheckoutModal();
       renderCart();
+      renderCarWashSection();
+      renderCarpetSection();
       renderProductGrid();
 
       // Open Receipt Modal
@@ -1236,16 +2398,25 @@
       document.getElementById('receipt-subtitle').textContent = `Paid via ${sale.method}`;
       document.getElementById('receipt-meta').textContent = `${sale.receiptNo} • ${formattedTime}`;
 
-      document.getElementById('receipt-items-list').innerHTML = sale.items.map(item => `
-        <div class="flex justify-between items-start gap-2">
-          <div class="flex-1">
-            <span class="font-bold text-slate-900">${item.qty}x</span> ${item.name}
-            <div class="text-[10px] text-slate-400">@ ${formatZAR(item.unitPrice)} each</div>
+      document.getElementById('receipt-items-list').innerHTML = sale.items.map(item => {
+        const regDisplay = item.carRegistration || (item.type === 'carwash' ? sale.carRegistration : null);
+        return `
+          <div class="flex justify-between items-start gap-2">
+            <div class="flex-1">
+              <span class="font-bold text-slate-900">${item.qty}x</span> ${item.name}
+              ${regDisplay ? `<div class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-mono text-[10px] font-black text-slate-900">Reg: ${regDisplay}</div>` : ''}
+              <div class="text-[10px] text-slate-400">@ ${formatZAR(item.unitPrice)} each</div>
+            </div>
+            <span class="font-bold text-slate-900 shrink-0">${formatZAR(item.lineTotal)}</span>
           </div>
-          <span class="font-bold text-slate-900 shrink-0">${formatZAR(item.lineTotal)}</span>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
+      const sub = typeof sale.subtotal === 'number' ? sale.subtotal : (sale.total - (sale.tip || 0));
+      const tip = Number(sale.tip) || 0;
+
+      document.getElementById('receipt-subtotal').textContent = formatZAR(sub);
+      document.getElementById('receipt-tip').textContent = formatZAR(tip);
       document.getElementById('receipt-total').textContent = formatZAR(sale.total);
       document.getElementById('receipt-method').textContent = sale.method;
 
@@ -1266,26 +2437,262 @@
       switchTab('register');
     }
 
-    /**
-     * Copy Receipt Text to Clipboard using execCommand fallback
-     */
-    function copyReceiptText() {
-      if (!lastCompletedSale) return;
-      const s = lastCompletedSale;
-      const lines = [
-        'LYNCS CAR WASH - BEVERAGE RECEIPT',
-        `Receipt: ${s.receiptNo}`,
-        `Date: ${new Date(s.timestamp).toLocaleString('en-ZA')}`,
-        '--------------------------------',
-        ...s.items.map(i => `${i.qty}x ${i.name} - ${formatZAR(i.lineTotal)}`),
-        '--------------------------------',
-        `TOTAL: ${formatZAR(s.total)}`,
-        `METHOD: ${s.method}`
-      ];
-      if (s.methodShort === 'Cash') {
-        lines.push(`TENDERED: ${formatZAR(s.tendered)}`);
-        lines.push(`CHANGE: ${formatZAR(s.change)}`);
+    function openInvoiceFromReceipt() {
+      if (lastCompletedSale) {
+        selectedInvoiceReceiptNo = lastCompletedSale.receiptNo;
       }
+      document.getElementById('receipt-modal').classList.add('hidden');
+      switchTab('invoices');
+    }
+
+    /**
+     * Get all recorded sales that contain at least one Car Wash service
+     */
+    function getCarWashSales() {
+      return salesHistory.filter(sale =>
+        Array.isArray(sale.items) && sale.items.some(i => i.type === 'carwash')
+      );
+    }
+
+    /**
+     * Render the Invoices Tab (Car Wash sales list + live printable invoice)
+     */
+    function renderInvoicesView() {
+      const washSales = getCarWashSales();
+      const countEl = document.getElementById('invoice-sales-count');
+      const listEl = document.getElementById('invoice-sales-list');
+      if (!listEl) return;
+
+      countEl.textContent = `${washSales.length} ${washSales.length === 1 ? 'sale' : 'sales'}`;
+
+      if (washSales.length === 0) {
+        selectedInvoiceReceiptNo = null;
+        listEl.innerHTML = `
+          <div class="p-8 text-center text-slate-400">
+            <i class="fa-solid fa-car-side text-3xl text-slate-300 mb-2"></i>
+            <p class="text-sm font-bold text-slate-600">No car wash sales yet</p>
+            <p class="text-xs mt-1">Complete a car wash order in the POS Register to generate an invoice here.</p>
+          </div>
+        `;
+        renderInvoicePreview();
+        return;
+      }
+
+      if (!selectedInvoiceReceiptNo || !washSales.some(s => s.receiptNo === selectedInvoiceReceiptNo)) {
+        selectedInvoiceReceiptNo = washSales[0].receiptNo;
+      }
+
+      listEl.innerHTML = washSales.map(sale => {
+        const isSelected = sale.receiptNo === selectedInvoiceReceiptNo;
+        const dt = new Date(sale.timestamp);
+        const dateStr = dt.toLocaleDateString('en-ZA', { day: '2-digit', month: 'short' });
+        const timeStr = dt.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+        const plates = sale.items.filter(i => i.carRegistration).map(i => i.carRegistration);
+        const washCount = sale.items.filter(i => i.type === 'carwash').reduce((sum, i) => sum + i.qty, 0);
+
+        return `
+          <button
+            type="button"
+            onclick="selectInvoiceSale('${sale.receiptNo}')"
+            class="w-full text-left px-5 py-3.5 transition flex items-center justify-between gap-3 ${isSelected ? 'bg-blue-50 border-l-4 border-blue-600' : 'hover:bg-slate-50'}"
+          >
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-black text-slate-900">${sale.receiptNo}</span>
+                <span class="text-[11px] text-slate-500 font-semibold">${dateStr}, ${timeStr}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                ${plates.map(p => `<span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-mono text-[10px] font-black text-slate-900">${p}</span>`).join('')}
+                <span class="text-[11px] text-slate-500 font-medium">&bull; ${washCount} wash${washCount === 1 ? '' : 'es'}</span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-sm font-black text-slate-900">${formatZAR(sale.total)}</p>
+              <p class="text-[10px] font-bold ${sale.methodShort === 'Cash' ? 'text-emerald-700' : 'text-blue-700'}">${sale.methodShort === 'Cash' ? 'Cash' : 'Card'}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      renderInvoicePreview();
+    }
+
+    function selectInvoiceSale(receiptNo) {
+      selectedInvoiceReceiptNo = receiptNo;
+      renderInvoicesView();
+    }
+
+    /**
+     * Render Printable White Invoice with Lyncs Car Wash Logo
+     */
+    function renderInvoicePreview() {
+      const sheet = document.getElementById('invoice-print-sheet');
+      if (!sheet) return;
+      updateInvoiceLogoUI();
+      const logoSrc = getInvoiceLogoSrc();
+
+      const sale = salesHistory.find(s => s.receiptNo === selectedInvoiceReceiptNo);
+      if (!sale) {
+        sheet.innerHTML = `
+          <div class="py-12 flex flex-col items-center justify-center text-center text-slate-400 space-y-4">
+            <img src="${logoSrc}" alt="Lyncs Car Wash Logo" class="h-14 sm:h-16 w-auto max-w-[140px] object-contain" onerror="this.alt='Logo not found — use Upload Logo on the left'">
+            <p class="text-sm font-bold text-slate-600">Select a car wash service sale on the left to preview its invoice.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const clientName = (document.getElementById('inv-client-name')?.value || '').trim();
+      const clientPhone = (document.getElementById('inv-client-phone')?.value || '').trim();
+      const notes = (document.getElementById('inv-notes')?.value || '').trim();
+      const invNumber = `INV-${sale.receiptNo.replace('LCW-', '')}`;
+      const dateObj = new Date(sale.timestamp);
+      const formattedDate = dateObj.toLocaleDateString('en-ZA', { day: '2-digit', month: 'long', year: 'numeric' });
+      const formattedTime = dateObj.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+      const sub = typeof sale.subtotal === 'number' ? sale.subtotal : (sale.total - (sale.tip || 0));
+      const tip = Number(sale.tip) || 0;
+
+      sheet.innerHTML = `
+        <!-- Invoice Header -->
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-900 pb-6">
+          <div class="space-y-2 inline-block">
+            <img src="${logoSrc}" alt="Lyncs Car Wash Logo" class="w-[70%] max-w-[140px] h-auto max-h-12 object-contain object-left" onerror="this.alt='Logo not found — use Upload Logo on the left'">
+            <div class="text-xs text-slate-600 space-y-0.5">
+              <p class="font-bold text-slate-800">1 Ludel Cl, Montague Gardens, Cape Town, 7441</p>
+              <p>@ Aura Padel opposite Dunlop</p>
+              <p>Tel / WhatsApp: +27 81 348 4301 &bull; @LYNCSCARWASH</p>
+            </div>
+          </div>
+
+          <div class="sm:text-right space-y-1">
+            <span class="inline-block px-3 py-1 rounded-full bg-slate-900 text-amber-400 text-xs font-black uppercase tracking-widest">Invoice</span>
+            <p class="text-lg font-mono font-black text-slate-900 pt-1">${invNumber}</p>
+            <p class="text-xs text-slate-500 font-semibold">Receipt Ref: ${sale.receiptNo}</p>
+            <p class="text-xs text-slate-500 font-semibold">Date: ${formattedDate}</p>
+            <p class="text-xs text-slate-500 font-semibold">Time: ${formattedTime}</p>
+            <div class="pt-1">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black uppercase">Paid &bull; ${sale.method}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bill To Section -->
+        <div class="flex flex-wrap items-start justify-between gap-4 text-xs">
+          <div class="space-y-1">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Bill To</p>
+            <p class="text-sm font-black text-slate-900">${clientName || 'Walk-In Customer'}</p>
+            ${clientPhone ? `<p class="text-slate-600 font-semibold">${clientPhone}</p>` : ''}
+          </div>
+          ${sale.carRegistration ? `
+            <div class="sm:text-right space-y-1">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Vehicle Registration(s)</p>
+              <div class="flex flex-wrap sm:justify-end gap-1.5">
+                ${sale.carRegistration.split(',').map(p => `<span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 font-mono text-xs font-black text-slate-900">${p.trim()}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Line Items Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">
+                <th class="py-3 px-4">Description</th>
+                <th class="py-3 px-4">Car Reg</th>
+                <th class="py-3 px-4 text-center">Qty</th>
+                <th class="py-3 px-4 text-right">Unit Price</th>
+                <th class="py-3 px-4 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-xs sm:text-sm">
+              ${sale.items.map(item => `
+                <tr>
+                  <td class="py-3 px-4 font-bold text-slate-900">
+                    ${item.name}
+                    ${item.type === 'carwash' ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-black uppercase">Service</span>` : ''}
+                  </td>
+                  <td class="py-3 px-4 font-mono font-bold text-slate-700">${item.carRegistration || '—'}</td>
+                  <td class="py-3 px-4 text-center font-bold text-slate-700">${item.qty}</td>
+                  <td class="py-3 px-4 text-right font-semibold text-slate-700">${formatZAR(item.unitPrice)}</td>
+                  <td class="py-3 px-4 text-right font-black text-slate-900">${formatZAR(item.lineTotal)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Totals Summary -->
+        <div class="flex justify-end">
+          <div class="w-full sm:w-72 space-y-2 text-sm">
+            <div class="flex justify-between text-slate-600 font-semibold">
+              <span>Subtotal (VAT Incl.)</span>
+              <span>${formatZAR(sub)}</span>
+            </div>
+            <div class="flex justify-between text-emerald-700 font-bold">
+              <span>Tip</span>
+              <span>${formatZAR(tip)}</span>
+            </div>
+            <div class="flex justify-between text-lg font-black text-slate-900 pt-2 border-t-2 border-slate-900">
+              <span>TOTAL PAID</span>
+              <span>${formatZAR(sale.total)}</span>
+            </div>
+            ${sale.methodShort === 'Cash' ? `
+              <div class="flex justify-between text-xs text-slate-500 pt-1">
+                <span>Cash Tendered</span>
+                <span>${formatZAR(sale.tendered)}</span>
+              </div>
+              <div class="flex justify-between text-xs font-bold text-emerald-700">
+                <span>Change Given</span>
+                <span>${formatZAR(sale.change)}</span>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Footer Notes -->
+        <div class="pt-4 border-t border-dashed border-slate-300 text-center space-y-1">
+          <p class="text-xs font-bold text-slate-700">${notes || 'Thank you for choosing Lyncs Car Wash — A Legacy of Clean. A Standard of Good.'}</p>
+          <p class="text-[10px] text-slate-400">Open 7 Days a Week &bull; 1 Ludel Cl, Montague Gardens, Cape Town, 7441</p>
+        </div>
+      `;
+    }
+
+    function printCurrentInvoice() {
+      const sale = salesHistory.find(s => s.receiptNo === selectedInvoiceReceiptNo);
+      if (!sale) {
+        showToast('Select a car wash sale to print', 'warn');
+        return;
+      }
+      window.print();
+    }
+
+    function copyInvoiceText() {
+      const sale = salesHistory.find(s => s.receiptNo === selectedInvoiceReceiptNo);
+      if (!sale) {
+        showToast('Select a car wash sale to copy', 'warn');
+        return;
+      }
+      const clientName = (document.getElementById('inv-client-name')?.value || '').trim() || 'Walk-In Customer';
+      const invNumber = `INV-${sale.receiptNo.replace('LCW-', '')}`;
+      const sub = typeof sale.subtotal === 'number' ? sale.subtotal : (sale.total - (sale.tip || 0));
+      const tip = Number(sale.tip) || 0;
+
+      const lines = [
+        'LYNCS CAR WASH - INVOICE',
+        'A Legacy of Clean. A Standard of Good.',
+        '1 Ludel Cl, Montague Gardens, Cape Town, 7441 | +27 81 348 4301',
+        `Invoice #: ${invNumber} (Ref: ${sale.receiptNo})`,
+        `Date: ${new Date(sale.timestamp).toLocaleString('en-ZA')}`,
+        `Bill To: ${clientName}`,
+        '--------------------------------',
+        ...sale.items.map(i => `${i.qty}x ${i.name}${i.carRegistration ? ` [${i.carRegistration}]` : ''} @ ${formatZAR(i.unitPrice)} = ${formatZAR(i.lineTotal)}`),
+        '--------------------------------',
+        `SUBTOTAL: ${formatZAR(sub)}`,
+        `TIP: ${formatZAR(tip)}`,
+        `TOTAL PAID: ${formatZAR(sale.total)}`,
+        `METHOD: ${sale.method}`
+      ];
 
       const textarea = document.createElement('textarea');
       textarea.value = lines.join('\n');
@@ -1293,9 +2700,9 @@
       textarea.select();
       try {
         document.execCommand('copy');
-        showToast('Receipt copied to clipboard', 'success');
+        showToast('Invoice text copied to clipboard', 'success');
       } catch (e) {
-        showToast('Unable to copy receipt', 'warn');
+        showToast('Unable to copy invoice', 'warn');
       }
       document.body.removeChild(textarea);
     }
@@ -1316,37 +2723,51 @@
       let cashCount = 0;
       let cardTotal = 0;
       let cardCount = 0;
+      let totalTips = 0;
+      let cashTips = 0;
+      let cardTips = 0;
       let totalUnits = 0;
 
-      // Aggregate per-item units and revenue
       const itemStats = {};
       catalog.forEach(c => {
-        itemStats[c.id] = { name: c.name, units: 0, revenue: 0 };
+        itemStats[`bev:${c.id}`] = { name: c.name, units: 0, revenue: 0, isWash: false };
       });
 
       filteredSales.forEach(sale => {
+        const saleTip = Number(sale.tip) || 0;
         totalRev += sale.total;
+        totalTips += saleTip;
+
         if (sale.methodShort === 'Cash') {
           cashTotal += sale.total;
+          cashTips += saleTip;
           cashCount += 1;
         } else {
           cardTotal += sale.total;
+          cardTips += saleTip;
           cardCount += 1;
         }
 
         sale.items.forEach(item => {
           totalUnits += item.qty;
-          if (!itemStats[item.id]) {
-            itemStats[item.id] = { name: item.name, units: 0, revenue: 0 };
+          const statKey = item.type === 'carwash'
+            ? `cw:${item.baseId || item.id}:${item.size || ''}`
+            : item.id;
+          if (!itemStats[statKey]) {
+            itemStats[statKey] = {
+              name: item.name,
+              units: 0,
+              revenue: 0,
+              isWash: item.type === 'carwash'
+            };
           }
-          itemStats[item.id].units += item.qty;
-          itemStats[item.id].revenue += item.lineTotal;
+          itemStats[statKey].units += item.qty;
+          itemStats[statKey].revenue += item.lineTotal;
         });
       });
 
-      // Sort items by units sold descending
       const sortedItems = Object.values(itemStats).sort((a, b) => b.units - a.units);
-      const topDrink = sortedItems.length > 0 && sortedItems[0].units > 0
+      const topItem = sortedItems.length > 0 && sortedItems[0].units > 0
         ? `${sortedItems[0].name} (${sortedItems[0].units})`
         : '—';
 
@@ -1356,15 +2777,19 @@
       document.getElementById('kpi-cash-count').textContent = `${cashCount} cash ${cashCount === 1 ? 'sale' : 'sales'}`;
       document.getElementById('kpi-card-total').textContent = formatZAR(cardTotal);
       document.getElementById('kpi-card-count').textContent = `${cardCount} Speedpoint ${cardCount === 1 ? 'sale' : 'sales'}`;
+      document.getElementById('kpi-tips-total').textContent = formatZAR(totalTips);
+      document.getElementById('kpi-tips-breakdown').textContent = `Cash: ${formatZAR(cashTips)} • Card: ${formatZAR(cardTips)}`;
       document.getElementById('kpi-units-sold').textContent = totalUnits;
-      document.getElementById('kpi-top-drink').textContent = `Top: ${topDrink}`;
+      document.getElementById('kpi-top-drink').textContent = `Top: ${topItem}`;
 
-      // Render Item-by-Item Breakdown
       const breakdownEl = document.getElementById('item-breakdown-list');
       breakdownEl.innerHTML = sortedItems.map(stat => `
         <div class="px-5 py-3.5 flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <p class="text-sm font-bold text-slate-900 truncate">${stat.name}</p>
+            <div class="flex items-center gap-1.5">
+              ${stat.isWash ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">Wash</span>` : ''}
+              <p class="text-sm font-bold text-slate-900 truncate">${stat.name}</p>
+            </div>
             <p class="text-xs text-slate-400 font-medium">${formatZAR(stat.revenue)} revenue</p>
           </div>
           <span class="px-3 py-1 rounded-xl ${stat.units > 0 ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'} text-xs font-black shrink-0">
@@ -1373,12 +2798,11 @@
         </div>
       `).join('');
 
-      // Render Transactions Table
       const tbody = document.getElementById('transactions-table-body');
       if (filteredSales.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="5" class="py-12 px-4 text-center text-slate-400 font-semibold">
+            <td colspan="7" class="py-12 px-4 text-center text-slate-400 font-semibold">
               No sales recorded for this period yet.
             </td>
           </tr>
@@ -1386,21 +2810,33 @@
         return;
       }
 
-      tbody.innerHTML = filteredSales.map((sale, idx) => {
+      tbody.innerHTML = filteredSales.map(sale => {
         const timeStr = new Date(sale.timestamp).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
         const itemSummary = sale.items.map(i => `${i.qty}x ${i.name}`).join(', ');
         const isCash = sale.methodShort === 'Cash';
+        const tipVal = Number(sale.tip) || 0;
+        const itemPlates = sale.items.filter(i => i.carRegistration).map(i => i.carRegistration);
+        const platesList = itemPlates.length > 0
+          ? itemPlates
+          : (sale.carRegistration ? sale.carRegistration.split(',').map(p => p.trim()).filter(Boolean) : []);
 
         return `
           <tr onclick="viewPastReceipt('${sale.receiptNo}')" class="hover:bg-slate-50 cursor-pointer transition">
             <td class="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">${sale.receiptNo}</td>
             <td class="py-3.5 px-4 text-slate-500 whitespace-nowrap">${timeStr}</td>
-            <td class="py-3.5 px-4 text-slate-700 max-w-[240px] truncate">${itemSummary}</td>
+            <td class="py-3.5 px-4">
+              ${platesList.length > 0
+                ? `<div class="flex flex-wrap gap-1">${platesList.map(p => `<span class="px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 font-mono text-xs font-black text-slate-900 whitespace-nowrap">${p}</span>`).join('')}</div>`
+                : `<span class="text-xs text-slate-400">—</span>`
+              }
+            </td>
+            <td class="py-3.5 px-4 text-slate-700 max-w-[220px] truncate">${itemSummary}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${isCash ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">
                 ${isCash ? 'Cash' : 'Speedpoint'}
               </span>
             </td>
+            <td class="py-3.5 px-4 text-right font-bold text-emerald-700 whitespace-nowrap">${formatZAR(tipVal)}</td>
             <td class="py-3.5 px-4 text-right font-black text-slate-900 whitespace-nowrap">${formatZAR(sale.total)}</td>
           </tr>
         `;
@@ -1413,6 +2849,79 @@
         lastCompletedSale = sale;
         showReceiptModal(sale);
       }
+    }
+
+    /**
+     * Render Touch-Friendly Beverage Tiles
+     */
+    function setCategoryFilter(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        if (pill.dataset.cat === cat) {
+          pill.className = 'cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition';
+        } else {
+          pill.className = 'cat-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition';
+        }
+      });
+      renderProductGrid();
+    }
+
+    function renderProductGrid() {
+      const grid = document.getElementById('product-grid');
+      if (!grid) return;
+
+      const filtered = (activeCategory === 'ALL' || activeCategory === 'CarWash')
+        ? catalog
+        : catalog.filter(item => item.category === activeCategory);
+
+      grid.innerHTML = filtered.map(item => {
+        const cartEntry = cart.find(c => c.key === `bev:${item.id}`);
+        const inCartQty = cartEntry ? cartEntry.qty : 0;
+        const isOutOfStock = item.stock <= 0;
+
+        return `
+          <button
+            type="button"
+            onclick="addToCart('${item.id}')"
+            class="group relative flex flex-col justify-between text-left bg-white rounded-3xl p-4 border-2 ${inCartQty > 0 ? 'border-blue-600 ring-2 ring-blue-600/15' : item.border} shadow-sm hover:shadow-md active:scale-[0.96] transition-all duration-150 select-none overflow-hidden min-h-[156px]"
+          >
+            <!-- Top Color Strip -->
+            <div class="absolute top-0 inset-x-0 h-2 ${item.accent}"></div>
+
+            <!-- Top Row: Icon Badge & In-Cart Pill -->
+            <div class="flex items-start justify-between gap-2 pt-1 w-full">
+              <div class="w-11 h-11 rounded-2xl ${item.softBg} ${item.badgeText} flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid ${item.icon}"></i>
+              </div>
+
+              <div class="flex flex-col items-end gap-1">
+                ${inCartQty > 0
+                  ? `<span class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-xs font-black shadow-sm">${inCartQty} in cart</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">${item.category}</span>`
+                }
+                <span class="text-[11px] font-bold ${isOutOfStock ? 'text-rose-600' : item.stock <= 5 ? 'text-amber-600' : 'text-slate-400'}">
+                  ${isOutOfStock ? '0 left' : `${item.stock} in stock`}
+                </span>
+              </div>
+            </div>
+
+            <!-- Middle: Exact Item Title -->
+            <div class="my-2.5">
+              <h3 class="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-2">
+                ${item.name}
+              </h3>
+            </div>
+
+            <!-- Bottom: Bold ZAR Price & Quick Add Indicator -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 w-full">
+              <span class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">${formatZAR(item.price)}</span>
+              <span class="w-8 h-8 rounded-xl ${item.softBg} ${item.badgeText} group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-plus text-xs"></i>
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
     }
 
     // Google Drive OAuth & Folder Hierarchy State ("Lyncs/POS Sales Exports")
@@ -1503,9 +3012,6 @@
       });
     }
 
-    /**
-     * Find or create a single Google Drive folder by name under parentId
-     */
     async function findOrCreateDriveFolder(folderName, parentId, accessToken) {
       const escapedName = folderName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       const query = [
@@ -1527,7 +3033,6 @@
         return searchData.files[0].id;
       }
 
-      // Folder does not exist — create it
       const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
         method: 'POST',
         headers: {
@@ -1547,9 +3052,6 @@
       return createdFolder.id;
     }
 
-    /**
-     * Resolve nested path "Lyncs/POS Sales Exports" in Google Drive
-     */
     async function resolveTargetDriveFolder(accessToken) {
       let currentParentId = 'root';
       for (const segment of GDRIVE_FOLDER_PATH) {
@@ -1558,9 +3060,6 @@
       return currentParentId;
     }
 
-    /**
-     * Upload CSV content via multipart upload into target Google Drive folder
-     */
     async function uploadCSVToDriveFolder(fileName, csvContent, folderId, accessToken) {
       const boundary = '-------lyncs_pos_multipart_boundary_' + Date.now();
       const metadata = {
@@ -1593,8 +3092,16 @@
       return await uploadRes.json();
     }
 
+    function escapeCSVField(val) {
+      const str = String(val ?? '');
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
     /**
-     * Build CSV payload from current filter
+     * Build Line-Item CSV Payload (each purchased item & individual price on its own row)
      */
     function buildSalesCSVPayload() {
       const filter = document.getElementById('history-date-filter').value;
@@ -1607,35 +3114,78 @@
         return null;
       }
 
-      const headers = ['Receipt No', 'Date', 'Time', 'Payment Method', 'Items Sold', 'Total (ZAR)', 'Cash Tendered (ZAR)', 'Change Given (ZAR)'];
-      const rows = filteredSales.map(s => {
+      const headers = [
+        'Receipt No',
+        'Date',
+        'Time',
+        'Car Registration',
+        'Payment Method',
+        'Item Name',
+        'Category / Vehicle Size',
+        'Qty',
+        'Unit Price (ZAR)',
+        'Line Total (ZAR)',
+        'Receipt Subtotal (ZAR)',
+        'Tip (ZAR)',
+        'Receipt Grand Total (ZAR)',
+        'Cash Tendered (ZAR)',
+        'Change Given (ZAR)'
+      ];
+
+      const rows = [];
+
+      filteredSales.forEach(s => {
         const dt = new Date(s.timestamp);
         const dateStr = dt.toLocaleDateString('en-ZA');
         const timeStr = dt.toLocaleTimeString('en-ZA');
-        const itemsStr = s.items.map(i => `${i.qty}x ${i.name}`).join(' | ');
-        return [
-          s.receiptNo,
-          dateStr,
-          timeStr,
-          `"${s.method}"`,
-          `"${itemsStr}"`,
-          s.total.toFixed(2),
-          s.tendered.toFixed(2),
-          s.change.toFixed(2)
-        ].join(',');
+        const subVal = typeof s.subtotal === 'number' ? s.subtotal : (s.total - (s.tip || 0));
+        const tipVal = Number(s.tip) || 0;
+
+        s.items.forEach(item => {
+          let categoryOrSize = 'Beverage';
+          if (item.type === 'carwash') {
+            categoryOrSize = item.size ? `Car Wash - ${item.size}` : 'Car Wash';
+          } else {
+            const prod = catalog.find(p => p.id === (item.baseId || String(item.id).replace('bev:', '')));
+            if (prod) categoryOrSize = `Beverage - ${prod.category}`;
+          }
+
+          const unitPrice = Number(item.unitPrice) || 0;
+          const qty = Number(item.qty) || 0;
+          const lineTotal = typeof item.lineTotal === 'number' ? item.lineTotal : (unitPrice * qty);
+          const lineCarReg = item.carRegistration || (item.type === 'carwash' ? (s.carRegistration || '') : '');
+
+          rows.push([
+            escapeCSVField(s.receiptNo),
+            escapeCSVField(dateStr),
+            escapeCSVField(timeStr),
+            escapeCSVField(lineCarReg),
+            escapeCSVField(s.method),
+            escapeCSVField(item.name),
+            escapeCSVField(categoryOrSize),
+            qty,
+            unitPrice.toFixed(2),
+            lineTotal.toFixed(2),
+            subVal.toFixed(2),
+            tipVal.toFixed(2),
+            Number(s.total).toFixed(2),
+            Number(s.tendered).toFixed(2),
+            Number(s.change).toFixed(2)
+          ].join(','));
+        });
       });
 
       const suffix = filter === 'TODAY' ? todayKey : `All_Sales_${todayKey}`;
       return {
-        fileName: `Lyncs_Car_Wash_Beverage_Sales_${suffix}.csv`,
+        fileName: `Lyncs_Car_Wash_Line_Items_${suffix}.csv`,
         csvContent: [headers.join(','), ...rows].join('\n')
       };
     }
 
     /**
-     * Local browser download fallback
+     * Direct local browser CSV download ("Export to Local")
      */
-    function downloadCSVLocallyFallback() {
+    function downloadCSVLocally(closeModalAfter = false) {
       const payload = buildSalesCSVPayload();
       if (!payload) {
         showToast('No sales available to export', 'warn');
@@ -1650,12 +3200,14 @@
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      closeGDriveConfigModal();
-      showToast('CSV downloaded locally', 'success');
+      if (closeModalAfter) {
+        closeGDriveConfigModal();
+      }
+      showToast(`Exported locally: ${payload.fileName}`, 'success');
     }
 
     /**
-     * Export Filtered Sales History to Google Drive folder "Lyncs/POS Sales Exports"
+     * Export Filtered Sales History to Google Drive folder "Lyncs/POS Sales Exports" ("Export to Drive")
      */
     async function exportSalesCSV() {
       const payload = buildSalesCSVPayload();
@@ -1670,7 +3222,7 @@
         return;
       }
 
-      const exportBtn = document.getElementById('btn-export-csv');
+      const exportBtn = document.getElementById('btn-export-drive');
       const originalBtnHTML = exportBtn.innerHTML;
       exportBtn.disabled = true;
       exportBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-emerald-400 text-base"></i><span>Exporting to Drive...</span>`;
@@ -1690,9 +3242,43 @@
     }
 
     /**
-     * Render Inventory & Price Management View
+     * Render Inventory & Price Management View (Both Car Wash Tiers & Beverages)
      */
     function renderInventoryView() {
+      // 1. Car Wash Services Pricing Table
+      const cwTbody = document.getElementById('carwash-inventory-table-body');
+      cwTbody.innerHTML = carWashServices.map(srv => `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                <i class="fa-solid ${srv.icon}"></i>
+              </span>
+              <div>
+                <p class="font-extrabold text-slate-900">${srv.name}</p>
+                <p class="text-xs text-slate-500">${srv.description}</p>
+              </div>
+            </div>
+          </td>
+          ${['Small', 'Medium', 'Large', 'Extra-Large'].map(sizeKey => `
+            <td class="py-3.5 px-4">
+              <div class="relative w-28">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 font-extrabold text-slate-400">R</span>
+                <input
+                  type="number"
+                  step="1.00"
+                  min="0"
+                  value="${srv.prices[sizeKey].toFixed(2)}"
+                  onchange="updateCarWashPrice('${srv.id}', '${sizeKey}', this.value)"
+                  class="w-full pl-7 pr-2.5 py-2 rounded-xl border border-slate-300 focus:border-amber-500 focus:outline-none font-extrabold text-slate-900 bg-white"
+                >
+              </div>
+            </td>
+          `).join('')}
+        </tr>
+      `).join('');
+
+      // 2. Beverages Inventory & Price Table
       const tbody = document.getElementById('inventory-table-body');
       tbody.innerHTML = catalog.map((item, idx) => `
         <tr class="hover:bg-slate-50/70 transition">
@@ -1746,6 +3332,19 @@
       `).join('');
     }
 
+    function updateCarWashPrice(serviceId, sizeKey, rawValue) {
+      const val = parseFloat(rawValue);
+      if (isNaN(val) || val < 0) return;
+      const srv = carWashServices.find(s => s.id === serviceId);
+      if (srv) {
+        srv.prices[sizeKey] = val;
+        saveCatalog();
+        renderCarWashSection();
+        renderCart();
+        showToast(`Updated ${srv.name} (${sizeKey}) to ${formatZAR(val)}`, 'success');
+      }
+    }
+
     function updateItemPrice(itemId, rawValue) {
       const val = parseFloat(rawValue);
       if (isNaN(val) || val < 0) return;
@@ -1787,12 +3386,14 @@
 
     function confirmResetCatalog() {
       catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+      carWashServices = JSON.parse(JSON.stringify(DEFAULT_CARWASH_SERVICES));
       saveCatalog();
       cancelResetCatalog();
       renderInventoryView();
       renderCart();
+      renderCarWashSection();
       renderProductGrid();
-      showToast('Default Lyncs Car Wash prices restored', 'success');
+      showToast('Default Lyncs Car Wash & Beverage prices restored', 'success');
     }
 
     /**
@@ -1802,6 +3403,8 @@
       loadState();
       updateClock();
       setInterval(updateClock, 15000);
+      renderCarWashSection();
+      renderCarpetSection();
       renderProductGrid();
       renderCart();
     });
